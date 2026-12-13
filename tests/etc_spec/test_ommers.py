@@ -25,6 +25,7 @@ from ethereum.state_mpt import State
 ALL_FORKS = [
     "gas_reprice",
     "die_hard",
+    "gotham",
 ]
 
 EMPTY_TRIE = Bytes32(

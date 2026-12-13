@@ -131,7 +131,7 @@ The difficulty fixtures are written by `tools/difficulty/` from the values in `t
 
 ## Test a rule that fixtures cannot reach
 
-Some rules apply only at block numbers no fixture reaches. Test them by calling the specification directly, in `tests/etc_spec/`:
+Some rules apply only at block numbers no fixture reaches, such as the reward eras of ECIP-1017. Test them by calling the specification directly, in `tests/etc_spec/`:
 
 ```
 tools/etc.py run uv run pytest tests/etc_spec
@@ -149,7 +149,7 @@ Coverage of the ETC fork packages comes from three runs: the fill, the unit test
 export ETC_COVERAGE_PACKAGES=$(for d in recipes/*/; do basename "$d"; done | sed 's/^/ethereum.forks./' | paste -sd, -)
 export COVERAGE_RCFILE=$PWD/.coveragerc COVERAGE_FILE=$PWD/.coverage
 START=COVERAGE_PROCESS_START=$PWD/.coveragerc
-env $START tools/etc.py fill --copy --from Frontier --until DieHard \
+env $START tools/etc.py fill --copy --from Frontier --until Gotham \
     tests/etc_upstream $(ls -d tests/*/ | grep -v etc_spec) \
     --output $PWD/fixtures -n 8
 tools/etc.py ommers --copy --output $PWD/fixtures

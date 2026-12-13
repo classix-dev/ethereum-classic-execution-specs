@@ -74,7 +74,7 @@ def test_bomb_before_pause(block_number: int, expected: int) -> None:
     assert bomb("gas_reprice", block_number) == expected
 
 
-@pytest.mark.parametrize("package", ["die_hard"])
+@pytest.mark.parametrize("package", ["die_hard", "gotham"])
 @pytest.mark.parametrize(
     "block_number,expected",
     [
@@ -91,12 +91,12 @@ def test_bomb_before_pause(block_number: int, expected: int) -> None:
 def test_bomb_paused(package: str, block_number: int, expected: int) -> None:
     """
     Die Hard pauses the bomb between blocks 3,000,000 and 5,000,000 and
-    delays it by 20 periods afterwards.
+    delays it by 20 periods afterwards. Gotham keeps that rule.
     """
     assert bomb(package, block_number) == expected
 
 
-@pytest.mark.parametrize("package", ["gas_reprice", "die_hard"])
+@pytest.mark.parametrize("package", ["gas_reprice", "die_hard", "gotham"])
 @pytest.mark.parametrize("seconds,steps", [(9, 1), (10, 0), (19, 0), (20, -1)])
 def test_difficulty_adjustment(package: str, seconds: int, steps: int) -> None:
     """

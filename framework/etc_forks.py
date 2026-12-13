@@ -10,7 +10,8 @@ adopted. Ethereum Classic shares Frontier and Homestead with Ethereum, which
 left the chain with the DAO fork during Homestead, and continues from
 Homestead.
 
-Every fork has the block reward of Frontier, 5 ETC.
+The block reward is that of the first era of ECIP-1017 (5 ETC) for every
+fork, which is the reward of every block a test can produce.
 """
 
 from . import eips
@@ -19,6 +20,7 @@ from .forks import Homestead
 __all__ = [
     "GasReprice",
     "DieHard",
+    "Gotham",
 ]
 
 
@@ -30,5 +32,16 @@ class GasReprice(eips.EIP150, Homestead):
 
 class DieHard(eips.EIP160, eips.EIP155, GasReprice):
     """Die Hard fork (ECIP-1010), block 3,000,000."""
+
+    pass
+
+
+class Gotham(DieHard):
+    """
+    Gotham fork (ECIP-1017, ECIP-1039), block 5,000,000.
+
+    Its rewards differ from those of the previous forks only from block
+    5,000,001 on, which tests do not reach.
+    """
 
     pass
