@@ -1,0 +1,18 @@
+# Coverage of the ETC fork packages, uploaded by .github/workflows/ci.yaml
+# for a tag or a manual run.
+#
+# The report is made in the EELS checkout, where the packages are built at
+# src/ethereum/forks/<package>/. They are not files of this repository, so
+# the report has no source to show for them, and a pull request uploads no
+# coverage: both statuses are informational.
+
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true
+
+comment: false

@@ -1,0 +1,227 @@
+# Upstream EELS tests reused for Ethereum Classic forks.
+#
+# This file holds data only: it names tests, forks, EIPs and files, and
+# never contains code. Each entry is copied from the pinned EELS checkout
+# to tests/etc_upstream/<path below tests/> at assembly time, and adapted
+# in this order:
+#
+#   (imports)     Not a key. A relative import whose module lies outside
+#                 the copied suite is made absolute, from `tests.`, so it
+#                 names the upstream module. That module must exist.
+#   drop_bound    Upper bound markers to remove, one per entry: `file`
+#                 (relative to the listed path), `test` (a function or
+#                 class, or `Class.method`), the marker as a key with its
+#                 argument (`valid_until = "Berlin"` or
+#                 `valid_before = "EIP1559"`), and a `reason`. The test
+#                 must have exactly that marker.
+#   unskip        Skip marks to remove, one per entry: `file`, `test`, the
+#                 `mark`, a module constant of the file defined as
+#                 `pytest.mark.skip(...)` and applied as `@MARK`, and a
+#                 `reason`. The test is filled, and its results are checked
+#                 as for any other test.
+#   move_start    Start markers to replace, one per entry: `file`, `test`,
+#                 the upstream `valid_from` fork, `to`, the fork the test
+#                 starts at instead (Frontier, Homestead or an Ethereum
+#                 Classic fork), and a `reason`. For a test whose upstream
+#                 start is not the fork of a change it needs. Not with
+#                 `lowered`, whose table sets the start of every file.
+#   lowered       A table of this repository with the fork each test file
+#                 applies from (Frontier, Homestead or an Ethereum Classic
+#                 fork), and the files left out
+#                 (see tools/survey_ported_static.py). In a listed file
+#                 every `valid_from` names its fork and upper bounds are
+#                 removed. Every test file of the suite must be in the
+#                 table.
+#   files         Files of this repository added to the copy, by path in
+#                 it.
+#   redirect      Upstream modules that the copied files import from, each
+#                 with one of `files`: the imports name that file instead,
+#                 which must define every name they import.
+#   markers       Fork names in validity markers (valid_from, valid_until,
+#                 valid_before, valid_at, valid_at_transition_to) to
+#                 replace with Ethereum Classic forks.
+#   variable_gate Comparisons of the fork under test with an Ethereum fork
+#                 held in a variable, one variable per entry: `file`, the
+#                 function `in` which the comparison is (`Class.method`),
+#                 the `variable`, and `eips`, the EIP that each Ethereum
+#                 fork the suite gives the variable stands for there.
+#                 `fork < VARIABLE` becomes "the fork does not have that
+#                 EIP" and `fork >= VARIABLE` "the fork has it", looked up
+#                 when the test runs. Frontier and Homestead need no
+#                 entry. Every value the suite gives the variable (as a
+#                 keyword argument, a class field default or a module
+#                 constant) must be listed, and every listed fork must be
+#                 given. `sites`, optional, lists the functions (`file`
+#                 and `in`) where the fork given to the variable stands for
+#                 another EIP (`eip`); the EIP needs a class in the
+#                 framework.
+#   gates         Upstream forks that test bodies compare with, and the
+#                 EIP each comparison stands for. `fork >= Fork` and
+#                 `Fork <= fork` become `fork.is_eip_enabled(N)`;
+#                 `fork < Fork` and `Fork > fork` become
+#                 `not fork.is_eip_enabled(N)`. A chained comparison such
+#                 as `Byzantium <= fork < Berlin` is split in two first.
+#                 Other comparisons with a gated fork fail the assembly.
+#   not_for_etc   Ethereum forks that tests may still name, in
+#                 `valid_from`, `valid_at` or `valid_at_transition_to`
+#                 markers or in "at least this fork" comparisons, because
+#                 no Ethereum Classic fork has what they stand for. Such
+#                 tests or branches are left out for Ethereum Classic
+#                 forks. A case of a parametrized test, a `pytest.param`
+#                 whose `marks` start it at such a fork, is removed from
+#                 the copy, and a comment takes its place.
+#   skip          Test functions not filled for Ethereum Classic: `file`,
+#                 `test` (a top-level function) and `reason`. The function
+#                 is removed from the copy, and a comment with the reason
+#                 takes its place. With `case`, only the cases of a
+#                 parametrized test whose parameter identifier has that
+#                 part, between dashes, such as `chainid` in
+#                 `fork_Spiral-chainid-state_test`, are skipped, and the
+#                 function stays.
+#
+# Ethereum Classic runs Frontier and Homestead as Ethereum does, so tests
+# reused for them need no adaptation, and the fill starts at Frontier.
+# Ethereum Classic forks and Ethereum forks are only ordered when one
+# inherits from the other: Ethereum Classic forks follow Homestead, so
+# `fork >= TangerineWhistle` and `fork < Byzantium` are both false for them,
+# and a marker such as `valid_until("Berlin")` leaves them all out. After
+# the steps above, the assembly fails on any reference to an Ethereum fork
+# after Homestead that is not covered by them, and on an upper bound given
+# by an EIP that no Ethereum Classic fork has.
+#
+# An entry that no longer matches also fails the assembly, so an update of
+# the pinned EELS commit reports every reused test that changed. So does an
+# unknown key. The tests of every entry are listed in upstream-tests.lock,
+# so a test added or removed upstream fails the assembly too, and
+# `tools/etc.py lock` writes that file again after a review.
+
+[[suite]]
+source = "tests/frontier"
+# London stands for EIP-3541 in test_create_one_byte, which has no class in
+# the framework and activated together with EIP-3529 in London.
+gates = { TangerineWhistle = 150, SpuriousDragon = 161, Byzantium = 214, Berlin = 2929, London = 3529 }
+# Byzantium marks tests of the return data instructions (EIP-211), of the
+# precompiles of Byzantium and of the call gas costs from Byzantium on, and
+# Berlin tests of the gas costs of EIP-2929 and of the transaction type of
+# EIP-2930; no ETC fork has them. London marks the EIP-1559 transaction
+# type and a variant of the call gas test that only adds block access
+# lists; ETC has neither. Cancun marks a test that needs REVERT (EIP-140),
+# which no ETC fork has. Prague and Osaka mark tests of set-code
+# transactions and of CLZ.
+not_for_etc = ["Byzantium", "Berlin", "London", "Cancun", "Prague", "Osaka"]
+
+[[suite.unskip]]
+file = "create/test_create_collision.py"
+test = "test_create_tx_storage_only_target"
+mark = "STORAGE_ONLY_ACCOUNT_SKIP"
+reason = """
+Upstream skips creations at an account with storage, no code and a zero
+nonce until EIP-8253, which no ETC fork has. Such accounts exist on
+Ethereum Classic, and the rule is defined: EIP-684 looks at the code and
+the nonce, the storage is cleared and the initcode runs.
+"""
+
+[[suite.unskip]]
+file = "create/test_create_collision.py"
+test = "test_create_opcode_storage_only_target"
+mark = "STORAGE_ONLY_ACCOUNT_SKIP"
+reason = """
+Upstream skips creations at an account with storage, no code and a zero
+nonce until EIP-8253, which no ETC fork has. Such accounts exist on
+Ethereum Classic, and the rule is defined: EIP-684 looks at the code and
+the nonce, the storage is cleared and the initcode runs.
+"""
+
+[[suite.unskip]]
+file = "create/test_create_collision.py"
+test = "test_create_tx_storage_only_target_later_tx"
+mark = "STORAGE_ONLY_ACCOUNT_SKIP"
+reason = """
+Upstream skips creations at an account with storage, no code and a zero
+nonce until EIP-8253, which no ETC fork has. Such accounts exist on
+Ethereum Classic, and the rule is defined: EIP-684 looks at the code and
+the nonce, the storage is cleared and the initcode runs.
+"""
+
+[[suite.drop_bound]]
+file = "opcodes/test_call_and_callcode_gas_calculation.py"
+test = "test_value_transfer_gas_calculation_byzantium"
+valid_until = "Berlin"
+reason = """
+Upstream ends this variant at Berlin because a London variant takes over,
+which only adds block access lists. ETC forks keep this variant.
+"""
+
+[[suite.drop_bound]]
+file = "opcodes/test_blockhash_state_test_recency.py"
+test = "test_blockhash_zero_in_window_control"
+valid_until = "Cancun"
+reason = """
+Upstream ends the test at Cancun because of EIP-2935, which no ETC fork
+has.
+"""
+
+[[suite.drop_bound]]
+file = "opcodes/test_selfdestruct.py"
+test = "test_double_kill"
+valid_before = "SpuriousDragon"
+reason = """
+Upstream ends the test at Spurious Dragon because of EIP-161, which no ETC
+fork has.
+"""
+
+[[suite.drop_bound]]
+file = "touch/test_touch.py"
+test = "test_zero_gas_price_and_touching"
+valid_before = "EIP1559"
+reason = """
+Upstream ends the test before EIP-1559, which no ETC fork has: ETC
+transactions can still have a zero gas price.
+"""
+
+[[suite.drop_bound]]
+file = "touch/test_touch.py"
+test = "test_zero_gas_price_nonexistent_sender"
+valid_before = "EIP1559"
+reason = """
+Upstream ends the test before EIP-1559, which no ETC fork has: ETC
+transactions can still have a zero gas price.
+"""
+
+[[suite.variable_gate]]
+# A scenario result applies from the Ethereum fork in `from_fork`. Each
+# fork stands for the EIP that adds the instruction its programs use.
+# Where the programs of one fork use instructions of several EIPs, the EIP
+# chosen activated together with the others on Ethereum.
+file = "scenarios/common.py"
+in = "ProgramResult.translate_result"
+variable = "from_fork"
+eips = { Byzantium = 211, Constantinople = 1052, Istanbul = 1344, London = 3198, Shanghai = 3855, Cancun = 1153 }
+
+[[suite]]
+source = "tests/homestead"
+# Byzantium marks tests of the identity precompile that use the return
+# data instructions (EIP-211), which no ETC fork has.
+not_for_etc = ["Byzantium", "Cancun"]
+
+[[suite]]
+# The ported static tests apply from Cancun upstream. Each file applies from
+# the Ethereum Classic fork listed in upstream/ported_static.toml. The
+# expectations module makes Ethereum Classic forks take the expected
+# results written for Cancun, and the conftest drops the header fields
+# they lack from the environment of a test.
+source = "tests/ported_static"
+lowered = "upstream/ported_static.toml"
+files = { "conftest.py" = "upstream/ported_static/conftest.py", "expectations.py" = "upstream/ported_static/expectations.py" }
+redirect = { "tests.ported_static.post_state_resolution" = "expectations.py" }
+# Branches for Amsterdam, which no Ethereum Classic fork has.
+not_for_etc = ["Amsterdam"]
+
+[[suite.skip]]
+file = "stTransactionTest/test_opcodes_transaction_init.py"
+test = "test_opcodes_transaction_init"
+case = "chainid"
+reason = """
+The expected result of CHAINID is 1, the chain identifier of Ethereum. The
+other instructions of the test are filled.
+"""

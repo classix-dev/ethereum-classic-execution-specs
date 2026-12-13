@@ -1,0 +1,16 @@
+/.eels/
+/fixtures/
+__pycache__/
+*.pyc
+.DS_Store
+/.coverage
+/.coverage.*
+/coverage.xml
+/fixtures.tar.gz
+/fixtures.tar.gz.sha256
+/ommer-fixtures/
+/difficulty-fixtures/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.venv/
