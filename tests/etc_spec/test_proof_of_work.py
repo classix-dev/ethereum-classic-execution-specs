@@ -2,8 +2,11 @@
 Proof of work check of every Ethereum Classic fork.
 
 Fixtures are filled without proof of work, so only these tests run the
-check. Headers are built at block 1, in epoch 0, and sealed with the
+check. Headers are built at block 1, where the Ethash and Etchash caches
+are the same (epoch 0 of both, with the same seed), and sealed with the
 Ethash implementation of EELS.
+
+`test_etchash.py` checks a mainnet Etchash header.
 """
 
 from dataclasses import replace
@@ -28,6 +31,7 @@ ETHASH_FORKS = [
     "agharta",
     "phoenix",
 ]
+ETCHASH_FORKS = ["thanos"]
 
 EMPTY_TRIE = Bytes32(
     bytes.fromhex(
@@ -86,7 +90,7 @@ def use_epoch_zero_cache(package: str, monkeypatch: pytest.MonkeyPatch) -> Any:
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("package", ETHASH_FORKS)
+@pytest.mark.parametrize("package", ETHASH_FORKS + ETCHASH_FORKS)
 def test_sealed_header(package: str, monkeypatch: pytest.MonkeyPatch) -> None:
     """A header with the right mix digest and difficulty 1 is valid."""
     fork = use_epoch_zero_cache(package, monkeypatch)
@@ -94,7 +98,7 @@ def test_sealed_header(package: str, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("package", ETHASH_FORKS)
+@pytest.mark.parametrize("package", ETHASH_FORKS + ETCHASH_FORKS)
 def test_wrong_mix_digest(
     package: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -108,7 +112,7 @@ def test_wrong_mix_digest(
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("package", ETHASH_FORKS)
+@pytest.mark.parametrize("package", ETHASH_FORKS + ETCHASH_FORKS)
 def test_result_above_target(
     package: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -120,3 +124,32 @@ def test_result_above_target(
     fork = use_epoch_zero_cache(package, monkeypatch)
     with pytest.raises(InvalidBlock):
         fork.validate_proof_of_work(sealed_header(package, 2**255))
+
+
+@pytest.mark.parametrize("package", ETCHASH_FORKS)
+@pytest.mark.parametrize(
+    "block_number", [1, 29_999, 30_000, 59_999, 60_000, 11_700_000]
+)
+def test_etchash_parameters(package: str, block_number: int) -> None:
+    """
+    The Etchash epoch, seed and sizes are the same in every fork that uses
+    Etchash, and at block 1 they are those of Ethash.
+    """
+    etchash = import_module(f"ethereum.forks.{package}.etchash")
+    thanos = import_module("ethereum.forks.thanos.etchash")
+    number = Uint(block_number)
+    assert etchash.epoch(number) == thanos.epoch(number)
+    assert etchash.generate_seed(number) == thanos.generate_seed(number)
+    assert etchash.cache_size(number) == thanos.cache_size(number)
+    assert etchash.dataset_size(number) == thanos.dataset_size(number)
+    assert etchash.generate_seed(Uint(1)) == ethash.generate_seed(Uint(1))
+    assert etchash.cache_size(Uint(1)) == ethash.cache_size(Uint(1))
+    assert etchash.dataset_size(Uint(1)) == ethash.dataset_size(Uint(1))
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("package", ETCHASH_FORKS)
+def test_etchash_cache_of_epoch_zero(package: str) -> None:
+    """The Etchash cache of epoch 0 is the Ethash cache of epoch 0."""
+    etchash = import_module(f"ethereum.forks.{package}.etchash")
+    assert etchash.generate_cache(Uint(1)) == epoch_zero_cache()

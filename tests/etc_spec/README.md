@@ -1,6 +1,6 @@
 # Unit tests of the specification
 
-The tests in this directory call the functions of the Ethereum Classic fork packages directly and compare their results with values taken from the ECIPs. They produce no fixtures.
+The tests in this directory call the functions of the Ethereum Classic fork packages directly and compare their results with values taken from the ECIPs and from Ethereum Classic mainnet. They produce no fixtures.
 
 ## What they check
 
@@ -12,6 +12,7 @@ The fixtures of this repository are filled with the specification as the oracle:
 | `test_difficulty_bomb.py` | The pause of the difficulty bomb (ECIP-1010) and its removal (ECIP-1041). |
 | `test_ommers.py` | Ommer validation, which the ommer fixtures (`tests/eth_frontier/ommers/`) also check through whole blocks. |
 | `test_proof_of_work.py` | The proof of work check of every fork. |
+| `test_etchash.py` | Etchash (ECIP-1099), with mainnet block 11,700,000. |
 | `test_fork_documentation.py` | The documentation of each fork agrees with its definitions. |
 
 ## What they do not check
