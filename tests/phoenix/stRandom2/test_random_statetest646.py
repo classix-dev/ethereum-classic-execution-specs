@@ -16,6 +16,11 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -25,8 +30,11 @@ REFERENCE_SPEC_VERSION = "N/A"
     ["src/GeneralStateTestsFiller/stRandom2/randomStatetest646Filler.json"]
 )
 @pytest.mark.valid_from("Phoenix")
+@pytest.mark.valid_until("Mystique")
 @pytest.mark.pre_alloc_mutable
-def test_random_statetest646(state_test: StateTestFiller, pre: Alloc) -> None:
+def test_random_statetest646(
+    state_test: StateTestFiller, pre: Alloc, fork: Fork
+) -> None:
     """Test randomStatetest646."""
     contract_0 = Address(0xC94F5374FCE5EDBC8E2A8697C15331677E6EBF0B)
     contract_1 = Address(0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF)
@@ -52,6 +60,25 @@ def test_random_statetest646(state_test: StateTestFiller, pre: Alloc) -> None:
         ),
     )
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Phoenix<Spiral"],
+            "result": {
+                sender: Account(storage={}, code=b"", nonce=1),
+                Address(0xB1C0D37237A1F6BD6202AED4B5A7290DFCDA6591): Account(
+                    storage={}, code=b"", nonce=1
+                ),
+                contract_0: Account(storage={}, code=b"", nonce=7),
+                contract_1: Account(
+                    storage={0x609834BF9A7E578E45609242172907DD75A925: 0x39},
+                    nonce=0x1D,
+                ),
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_1,
@@ -61,17 +88,7 @@ def test_random_statetest646(state_test: StateTestFiller, pre: Alloc) -> None:
         ),
         gas_limit=0x584D31,
         value=0x5684B90A,
+        error=error,
     )
-    post = {
-        sender: Account(storage={}, code=b"", nonce=1),
-        Address(0xB1C0D37237A1F6BD6202AED4B5A7290DFCDA6591): Account(
-            storage={}, code=b"", nonce=1
-        ),
-        contract_0: Account(storage={}, code=b"", nonce=7),
-        contract_1: Account(
-            storage={0x609834BF9A7E578E45609242172907DD75A925: 0x39},
-            nonce=0x1D,
-        ),
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

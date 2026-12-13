@@ -11,7 +11,7 @@ import pytest
 
 from ethereum.exceptions import InvalidBlock
 
-TYPED_TRANSACTION_FORKS = ["magneto", "mystique"]
+TYPED_TRANSACTION_FORKS = ["magneto", "mystique", "spiral"]
 
 
 @pytest.mark.parametrize("package", TYPED_TRANSACTION_FORKS)

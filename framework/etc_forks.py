@@ -28,6 +28,7 @@ __all__ = [
     "Thanos",
     "Magneto",
     "Mystique",
+    "Spiral",
 ]
 
 
@@ -135,6 +136,16 @@ class Mystique(eips.EIP3529, Magneto):
     Mystique fork (ECIP-1104), block 14,525,000.
 
     EIP-3541 has no class in the framework.
+    """
+
+    pass
+
+
+class Spiral(eips.EIP3855, eips.EIP3860, Mystique):
+    """
+    Spiral fork (ECIP-1109), block 19,250,000.
+
+    EIP-3651 has no class in the framework.
     """
 
     pass

@@ -2173,6 +2173,16 @@
     "test_warm_coinbase.py::test_warm_coinbase_call_out_of_gas",
     "test_warm_coinbase.py::test_warm_coinbase_gas_usage",
 ]
+"tests/shanghai/eip3855_push0" = [
+    "test_push0.py::test_push0_contracts",
+    "test_push0.py::TestPush0CallContext::test_push0_contract_during_call_contexts",
+]
+"tests/shanghai/eip3860_initcode" = [
+    "test_initcode.py::test_contract_creating_tx",
+    "test_initcode.py::TestContractCreationGasUsage::test_gas_usage",
+    "test_initcode.py::TestCreateInitcode::test_create_opcode_initcode",
+    "test_initcode.py::test_create2_oversized_initcode_with_insufficient_balance",
+]
 "tests/spurious_dragon/eip155_simple_replay_attack_protection" = [
     "test_chain_id.py::test_legacy_chain_id_over_64_bits",
 ]

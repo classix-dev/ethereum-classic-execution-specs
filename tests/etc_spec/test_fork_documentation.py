@@ -14,8 +14,8 @@ tests keep them in step:
   by that fork, not by an earlier or a later one;
 - the block in the docstring of the class is the block of `FORK_CRITERIA`.
 
-The framework has no class for some EIPs (such as EIP-100), so the
-docstring may list more EIPs than the class enables.
+The framework has no class for some EIPs (such as EIP-100 or EIP-3651),
+so the docstring may list more EIPs than the class enables.
 """
 
 import re
