@@ -26,6 +26,7 @@ ALL_FORKS = [
     "gas_reprice",
     "die_hard",
     "gotham",
+    "defuse_difficulty_bomb",
 ]
 
 EMPTY_TRIE = Bytes32(

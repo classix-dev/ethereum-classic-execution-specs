@@ -1,0 +1,43 @@
+# Defuse Difficulty Bomb (ECIP-1041): Gotham without the difficulty
+# bomb.
+#
+# The format is described in recipes/README.md, and
+# `python3 -m eels_align explain` prints this file as sentences.
+
+package = "defuse_difficulty_bomb"
+base = "tangerine_whistle"
+after = "gotham"
+
+# Applied in this order. Changes that take whole files come first.
+changes = [
+    "EIP-155",
+    "EIP-160",
+    "ECIP-1017",
+    "ECIP-1041",
+]
+
+# Changes of the fork this one follows that it does not apply.
+[drop]
+ECIP-1010 = """
+ECIP-1041 removes the difficulty bomb, so there is no bomb to pause.
+"""
+
+[change.ECIP-1041]
+title = "No difficulty bomb"
+reason = """
+Ethereum Classic removed the difficulty bomb at block 5,900,000 and stays on
+proof of work.
+"""
+steps = [
+    { remove = ["calculate_block_difficulty/num_bomb_periods"], in = "fork.py" },
+]
+
+[[change.ECIP-1041.notes]]
+on = "calculate_block_difficulty/return"
+in = "fork.py"
+note = """
+The difficulty bomb is removed ([ECIP-1041]), so `block_number` does not
+affect the difficulty.
+
+[ECIP-1041]: https://ecips.ethereumclassic.org/ECIPs/ecip-1041
+"""

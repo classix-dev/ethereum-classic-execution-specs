@@ -1,5 +1,6 @@
 """
-Difficulty bomb of the Ethereum Classic forks: ECIP-1010 pauses it.
+Difficulty bomb of the Ethereum Classic forks: ECIP-1010 pauses it, ECIP-1041
+removes it.
 
 The expected bomb values are those listed in ECIP-1010.
 """
@@ -11,6 +12,11 @@ from ethereum_types.numeric import U256, Uint
 
 PARENT_DIFFICULTY = 10**15
 """Large enough that the minimum difficulty does not apply."""
+
+DEFUSE_AND_LATER = [
+    "defuse_difficulty_bomb",
+]
+"""Forks without a difficulty bomb."""
 
 
 def difficulty_of(
@@ -96,7 +102,18 @@ def test_bomb_paused(package: str, block_number: int, expected: int) -> None:
     assert bomb(package, block_number) == expected
 
 
-@pytest.mark.parametrize("package", ["gas_reprice", "die_hard", "gotham"])
+@pytest.mark.parametrize("package", DEFUSE_AND_LATER)
+@pytest.mark.parametrize(
+    "block_number", [1, 200_000, 3_000_000, 5_900_000, 20_000_000]
+)
+def test_bomb_removed(package: str, block_number: int) -> None:
+    """Defuse Difficulty Bomb removes the bomb at any block number."""
+    assert bomb(package, block_number) == 0
+
+
+@pytest.mark.parametrize(
+    "package", ["gas_reprice", "die_hard", "gotham", *DEFUSE_AND_LATER]
+)
 @pytest.mark.parametrize("seconds,steps", [(9, 1), (10, 0), (19, 0), (20, -1)])
 def test_difficulty_adjustment(package: str, seconds: int, steps: int) -> None:
     """
