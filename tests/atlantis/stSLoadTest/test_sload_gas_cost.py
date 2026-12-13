@@ -54,9 +54,20 @@ def test_sload_gas_cost(
     expect_entries_: list[dict] = [
         {
             "indexes": {},
-            "network": [">=Atlantis<Agharta", ">=Agharta", ">=Agharta"],
+            "network": [
+                ">=Atlantis<Agharta",
+                ">=Agharta<Phoenix",
+                ">=Agharta<Phoenix",
+            ],
             "result": {
                 contract_0: Account(storage={1: 0xC8}),
+            },
+        },
+        {
+            "indexes": {},
+            "network": [">=Phoenix"],
+            "result": {
+                contract_0: Account(storage={1: 0x320}),
             },
         },
     ]

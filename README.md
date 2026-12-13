@@ -42,7 +42,7 @@ tools/etc.py fill --fork Homestead tests/eth_homestead tests/etc_upstream --outp
 Fill fixtures for a range of forks, including the transitions between them:
 
 ```
-tools/etc.py fill --from Frontier --until Agharta tests/etc_upstream --output $PWD/fixtures
+tools/etc.py fill --from Frontier --until Phoenix tests/etc_upstream --output $PWD/fixtures
 ```
 
 `fill` assembles the scratch checkout in `.eels/` and runs the EELS `fill` command there. Every argument after `fill` is passed to it unchanged, and `--chain-id 61` is added unless a chain identifier is given. Paths are relative to `.eels/`, so the examples write the fixtures into `$PWD/fixtures`, the directory `fixtures/` of this repository. [How the assembly works](CONTRIBUTING.md#how-the-assembly-works) shows where the material of this repository is placed there.
@@ -152,6 +152,8 @@ The fixtures have the formats of the EELS fixtures. Their networks are named aft
 
 Fixtures use the Ethereum Classic chain identifier, 61.
 
+The state fixtures have no field for the hash of the parent block. The cases of `tests/phoenix/stRandom/test_random_statetest101.py` use `BLOCKHASH(0)`, which the test sets to `0x5e20a0453cecd065ea59c37ac63e079ee08998b6045136a8ce6635c7912ec0b6`; a client gives the same value from its own harness for these cases.
+
 The difficulty fixtures differ in the meaning of the network. In every other format the network is the fork active from block 0. In a difficulty fixture it is the fork that is active at `currentBlockNumber` on mainnet, and the vectors run with the mainnet schedule, not with that fork activated at block 0: the difficulty bomb is computed from absolute block numbers. A client maps each network name of these files to its mainnet configuration, and can check that the block is in the range its own configuration gives that fork.
 
 ## Continuous integration
@@ -194,6 +196,7 @@ The tarball is reproducible: the same fixtures always give the same bytes, so an
 | [Defuse Difficulty Bomb](recipes/defuse_difficulty_bomb/spec.toml) | `DefuseDifficultyBomb` | `defuse_difficulty_bomb` | 5,900,000 |
 | [Atlantis](recipes/atlantis/spec.toml) | `Atlantis` | `atlantis` | 8,772,000 |
 | [Agharta](recipes/agharta/spec.toml) | `Agharta` | `agharta` | 9,573,000 |
+| [Phoenix](recipes/phoenix/spec.toml) | `Phoenix` | `phoenix` | 10,500,839 |
 
 Frontier and Homestead are the first two forks of Ethereum Classic. Ethereum shares them, so their packages and classes are those of EELS, and they keep the EELS names. At block 1,920,000, during Homestead, Ethereum left this chain with the DAO fork (EIP-779). Ethereum Classic kept the chain and its rules: Homestead runs unchanged up to Gas Reprice. No fixture covers that block: the chain of a test starts at block 0, as clients can refuse a genesis block with another number. Transitions are named after the two forks and the activation block, for example `GasRepriceToDieHardAt5`.
 

@@ -26,6 +26,7 @@ ETHASH_FORKS = [
     "defuse_difficulty_bomb",
     "atlantis",
     "agharta",
+    "phoenix",
 ]
 
 EMPTY_TRIE = Bytes32(

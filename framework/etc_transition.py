@@ -19,6 +19,7 @@ from .etc_forks import (
     DieHard,
     GasReprice,
     Gotham,
+    Phoenix,
 )
 from .forks import Frontier, Homestead
 
@@ -30,6 +31,7 @@ __all__ = [
     "GothamToDefuseDifficultyBombAt5",
     "DefuseDifficultyBombToAtlantisAt5",
     "AtlantisToAghartaAt5",
+    "AghartaToPhoenixAt5",
 ]
 
 
@@ -78,5 +80,12 @@ class DefuseDifficultyBombToAtlantisAt5(TransitionBaseClass):
 @transition_fork(to_fork=Agharta, from_fork=Atlantis, at_block=5)
 class AtlantisToAghartaAt5(TransitionBaseClass):
     """Atlantis to Agharta transition at block 5."""
+
+    pass
+
+
+@transition_fork(to_fork=Phoenix, from_fork=Agharta, at_block=5)
+class AghartaToPhoenixAt5(TransitionBaseClass):
+    """Agharta to Phoenix transition at block 5."""
 
     pass

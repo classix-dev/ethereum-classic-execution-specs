@@ -16,6 +16,11 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -26,7 +31,7 @@ REFERENCE_SPEC_VERSION = "N/A"
 )
 @pytest.mark.valid_from("Atlantis")
 @pytest.mark.pre_alloc_mutable
-def test_chain_id(state_test: StateTestFiller, pre: Alloc) -> None:
+def test_chain_id(state_test: StateTestFiller, pre: Alloc, fork: Fork) -> None:
     """Test chainId."""
     contract_0 = Address(0x1000000000000000000000000000000000000000)
     sender = EOA(
@@ -44,14 +49,30 @@ def test_chain_id(state_test: StateTestFiller, pre: Alloc) -> None:
     pre[contract_0] = Account(code=Bytes("4660015500"))
     pre[sender] = Account(balance=0x3635C9ADC5DEA00000)
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Phoenix"],
+            "result": {
+                contract_0: Account(storage={1: 0x3D}),
+            },
+        },
+        {
+            "indexes": {},
+            "network": [">=Frontier<Phoenix"],
+            "result": {
+                contract_0: Account(storage={1: 0}),
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_0,
         gas_price=0xA,
         gas_limit=0x5F5E100,
+        error=error,
     )
-    post = {
-        contract_0: Account(storage={1: 0}),
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

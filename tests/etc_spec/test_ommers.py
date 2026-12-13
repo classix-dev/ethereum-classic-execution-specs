@@ -29,6 +29,7 @@ ALL_FORKS = [
     "defuse_difficulty_bomb",
     "atlantis",
     "agharta",
+    "phoenix",
 ]
 ATLANTIS_AND_LATER = ALL_FORKS[4:]
 
