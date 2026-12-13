@@ -21,6 +21,7 @@ __all__ = [
     "GasReprice",
     "DieHard",
     "Gotham",
+    "DefuseDifficultyBomb",
 ]
 
 
@@ -42,6 +43,17 @@ class Gotham(DieHard):
 
     Its rewards differ from those of the previous forks only from block
     5,000,001 on, which tests do not reach.
+    """
+
+    pass
+
+
+class DefuseDifficultyBomb(Gotham):
+    """
+    Defuse Difficulty Bomb fork (ECIP-1041), block 5,900,000.
+
+    The bomb it removes adds nothing to the difficulty before block 200,000,
+    which tests do not reach.
     """
 
     pass
