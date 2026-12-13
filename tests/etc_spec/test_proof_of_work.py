@@ -22,6 +22,7 @@ from ethereum.state import Address
 ETHASH_FORKS = [
     "gas_reprice",
     "die_hard",
+    "gotham",
 ]
 
 EMPTY_TRIE = Bytes32(

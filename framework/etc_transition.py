@@ -15,6 +15,7 @@ from ..transition_base_fork import TransitionBaseClass, transition_fork
 from .etc_forks import (
     DieHard,
     GasReprice,
+    Gotham,
 )
 from .forks import Frontier, Homestead
 
@@ -22,6 +23,7 @@ __all__ = [
     "FrontierToHomesteadAt5",
     "HomesteadToGasRepriceAt5",
     "GasRepriceToDieHardAt5",
+    "DieHardToGothamAt5",
 ]
 
 
@@ -42,5 +44,12 @@ class HomesteadToGasRepriceAt5(TransitionBaseClass):
 @transition_fork(to_fork=DieHard, from_fork=GasReprice, at_block=5)
 class GasRepriceToDieHardAt5(TransitionBaseClass):
     """Gas Reprice to Die Hard transition at block 5."""
+
+    pass
+
+
+@transition_fork(to_fork=Gotham, from_fork=DieHard, at_block=5)
+class DieHardToGothamAt5(TransitionBaseClass):
+    """Die Hard to Gotham transition at block 5."""
 
     pass

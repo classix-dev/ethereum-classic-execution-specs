@@ -8,7 +8,7 @@ The fixtures of this repository are filled with the specification as the oracle:
 
 | File | Rule |
 | --- | --- |
-| `test_rewards.py` | Block and ommer rewards. |
+| `test_rewards.py` | Block and ommer rewards of ECIP-1017 and ECIP-1039, in every era. |
 | `test_difficulty_bomb.py` | The difficulty bomb and its pause (ECIP-1010). |
 | `test_ommers.py` | Ommer validation, which the ommer fixtures (`tests/eth_frontier/ommers/`) also check through whole blocks. |
 | `test_proof_of_work.py` | The proof of work check of every fork. |
@@ -18,7 +18,8 @@ The fixtures of this repository are filled with the specification as the oracle:
 
 They do not test any client. Fixtures cannot express these rules, for reasons of the EELS test framework and fixture formats:
 
-- the bomb pause starts at a block number that a blockchain fixture, starting at block 0, does not reach; the difficulty fixtures (see [Difficulty fixtures](../../README.md#difficulty-fixtures)) do, at the block numbers of mainnet;
+- the framework pays one block reward per fork, whatever the block number, so ECIP-1017 eras cannot be filled. The ommer fixtures (`tests/eth_frontier/ommers/`), which are written outside `fill`, pay the ommer rewards of the first era only;
+- the eras and the bomb pause start at block numbers that a blockchain fixture, starting at block 0, does not reach. A chain can start at a higher block number, but the framework then writes the reward of the fork, not that of the era. The difficulty fixtures (see [Difficulty fixtures](../../README.md#difficulty-fixtures)) reach the bomb pause, at the block numbers of mainnet;
 - fixtures are filled and run without proof of work.
 
 A client checks the rules that blockchain fixtures cannot express with its own tests. The expected values in these files are the reference for them: a client test of the same rule should use the same inputs and expect the same results.

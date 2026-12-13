@@ -1,0 +1,31 @@
+# Gotham (ECIP-1017): Die Hard with the monetary policy.
+#
+# The format is described in recipes/README.md, and
+# `python3 -m eels_align explain` prints this file as sentences.
+
+package = "gotham"
+base = "tangerine_whistle"
+after = "die_hard"
+
+# Applied in this order. Changes that take whole files come first.
+changes = [
+    "EIP-155",
+    "EIP-160",
+    "ECIP-1010",
+    "ECIP-1017",
+]
+
+[change.ECIP-1017]
+title = "Monetary policy"
+reason = """
+Ethereum Classic has a capped supply: the block reward starts at 5 ETC and is
+reduced by 20% every 5,000,000 blocks, and ommer rewards follow it. ECIP-1039
+fixes how the reduction is rounded. The rewards are a module of this
+repository, used in place of the Ethereum rewards, and the constant of the
+Ethereum block reward goes.
+"""
+steps = [
+    { add = "ecip1017.py", own = "etc/ecip1017.py" },
+    { import = ["pay_rewards"], module = ".ecip1017", in = "fork.py" },
+    { remove = ["BLOCK_REWARD"], in = "fork.py" },
+]

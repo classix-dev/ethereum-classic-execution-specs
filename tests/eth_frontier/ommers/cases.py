@@ -9,8 +9,11 @@ docstring says the rule it checks. Block 0 is the genesis block, and
 is `n + 1`; an ommer is valid when its parent is one of the six blocks before
 the parent of the block that includes it.
 
-The ommer miner receives `(8 - depth) / 8` of the block reward and the
-block miner 1/32 of it for each ommer.
+The rewards are those of the first era of ECIP-1017, which ends at block
+5,000,000, far above the blocks of a fixture: the ommer miner receives
+`(8 - depth) / 8` of the block reward and the block miner 1/32 of it for
+each ommer. The rewards of the later eras, and of the ommers in them
+(ECIP-1039), are checked by `tests/etc_spec/test_rewards.py`.
 
 Proof of work is not checked: the fixtures use the `NoProof` seal engine,
 so the tests of the `ethereum/tests` suites about the nonce and the mix
@@ -40,7 +43,7 @@ difficulty formula, changed by Homestead (EIP-2).
 """
 
 BLOCK_REWARD = 5 * 10**18
-"""Block reward."""
+"""Block reward of the first era of ECIP-1017."""
 
 INCLUSION_REWARD = BLOCK_REWARD // 32
 """Reward of the block miner for each ommer it includes."""
