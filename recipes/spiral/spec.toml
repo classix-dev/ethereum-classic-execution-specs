@@ -1,0 +1,72 @@
+# Spiral (ECIP-1109): the instructions and gas costs of Shanghai, on
+# the proof of work rules of Ethereum Classic.
+#
+# The format is described in recipes/README.md, and
+# `python3 -m eels_align explain` prints this file as sentences.
+
+package = "spiral"
+base = "shanghai"
+after = "mystique"
+
+# Applied in this order. Changes that take whole files come first.
+changes = [
+    "EIP-1559",
+    "EIP-3675",
+    "EIP-7523",
+    "EIP-3198",
+    "ECIP-1099",
+    "ECIP-1017",
+    "ECIP-1041",
+    "EIP-649",
+    "EIP-161",
+    "EIP-3529",
+    "EIP-3651",
+    "EIP-3860",
+]
+
+[change.EIP-3675]
+title = "Proof of work is kept"
+reason = """
+Not adopted, with EIP-4399 and the withdrawals of EIP-4895: there is no
+beacon chain, and instruction 0x44 stays DIFFICULTY and does not become
+PREVRANDAO.
+"""
+steps = [
+    { files = ["vm/instructions/block.py"], from = "gray_glacier" },
+    { remove-opcode = "PREVRANDAO" },
+    { take-opcode = "DIFFICULTY", from = "gray_glacier" },
+]
+
+[change.EIP-7523]
+title = "Touched empty accounts are still cleared"
+reason = """
+Ethereum dropped the tracking of touched accounts from Paris on (EIP-7523),
+because it has no empty account left. Ethereum Classic may have some, so
+the rule stays as it was before Paris: SELFDESTRUCT touches its beneficiary
+and the RIPEMD160 exemption applies.
+"""
+steps = [
+    { files = ["vm/interpreter.py", "state_tracker.py", "utils/message.py"], from = "gray_glacier" },
+    { take = ["selfdestruct"], from = "gray_glacier", in = "vm/instructions/system.py" },
+]
+
+[change.EIP-3651]
+title = "Warm COINBASE"
+reason = "Adopted in Spiral, as Shanghai did on top of Paris."
+steps = [
+    { adopt = "process_transaction", between = ["paris", "shanghai"], in = "fork.py" },
+]
+
+[change.EIP-3860]
+title = "Limit and meter initcode"
+reason = """
+Adopted in Spiral. The instructions come with the base. The checks on
+creation transactions are applied to the Berlin transactions as Shanghai
+applied them to those of Paris.
+"""
+steps = [
+    { take = ["InitCodeTooLargeError"], from = "shanghai", in = "exceptions.py" },
+    { take = ["MAX_INIT_CODE_SIZE"], from = "shanghai", in = "vm/interpreter.py" },
+    { adopt = "validate_transaction", between = ["paris", "shanghai"], in = "transactions.py", docstring = "ours" },
+    { adopt = "calculate_intrinsic_cost", between = ["paris", "shanghai"], in = "transactions.py" },
+]

@@ -189,7 +189,7 @@ transactions can still have a zero gas price.
 # A scenario result applies from the Ethereum fork in `from_fork`. Each
 # fork stands for the EIP that adds the instruction its programs use.
 # Where the programs of one fork use instructions of several EIPs, the EIP
-# chosen activated together with the others on Ethereum.
+# chosen activated together with the others on both chains.
 file = "scenarios/common.py"
 in = "ProgramResult.translate_result"
 variable = "from_fork"
@@ -245,13 +245,24 @@ markers = { Berlin = "Magneto", Paris = "Mystique" }
 
 [[suite]]
 source = "tests/shanghai/eip3651_warm_coinbase"
-markers = { Berlin = "Magneto" }
+markers = { Berlin = "Magneto", Shanghai = "Spiral" }
 # Shanghai stands for EIP-3651, which has no class in the framework and
-# activated together with EIP-3855 in Shanghai.
+# activated together with EIP-3855 on both chains.
 gates = { Shanghai = 3855 }
-# Shanghai marks the test of the warm coinbase (EIP-3651), which no ETC
-# fork has.
-not_for_etc = ["Shanghai"]
+
+[[suite]]
+source = "tests/shanghai/eip3855_push0"
+markers = { Shanghai = "Spiral" }
+
+[[suite]]
+source = "tests/shanghai/eip3860_initcode"
+markers = { Shanghai = "Spiral" }
+
+[[suite.drop_bound]]
+file = "test_initcode.py"
+test = "TestContractCreationGasUsage.test_gas_usage"
+valid_before = "EIP8037"
+reason = "Upstream ends the test before EIP-8037, which no ETC fork has."
 
 [[suite]]
 # A transaction of a type the fork does not have is invalid, and one with
@@ -263,14 +274,15 @@ markers = { SpuriousDragon = "DieHard" }
 # SELFDESTRUCT before EIP-6780. For the Ethereum Classic forks that do not
 # have EIP-6780, these tests check the original SELFDESTRUCT behaviour: the
 # account is deleted, which is the rule those forks have. They are the
-# tests that upstream runs from Paris, with the expectations written for
-# the forks before Cancun. Paris added nothing these tests depend on.
+# tests that upstream runs from Paris or Shanghai, with the expectations
+# written for the forks before Cancun. Paris added nothing these tests
+# depend on; Shanghai stands for PUSH0 (EIP-3855), which Spiral adopted.
 source = "tests/cancun/eip6780_selfdestruct"
-markers = { Paris = "Mystique" }
+markers = { Paris = "Mystique", Shanghai = "Spiral" }
 gates = { Cancun = 6780 }
-# Shanghai marks the tests that use PUSH0 (EIP-3855), and Cancun the tests
-# of SELFDESTRUCT under EIP-6780; no ETC fork has them.
-not_for_etc = ["Shanghai", "Cancun"]
+# Cancun marks the tests of SELFDESTRUCT under EIP-6780, which no ETC fork
+# has.
+not_for_etc = ["Cancun"]
 
 [[suite.variable_gate]]
 # The `eip_enabled` fixture compares with Cancun through a module constant.

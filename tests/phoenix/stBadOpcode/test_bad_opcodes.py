@@ -172,6 +172,13 @@ def test_bad_opcodes(
     ]
     expect_entries_: list[dict] = [
         {
+            "indexes": {"data": 34, "gas": 0, "value": 0},
+            "network": [">=Phoenix<Spiral"],
+            "result": {
+                contract_0: Account.NONEXISTENT,
+            },
+        },
+        {
             "indexes": {
                 "data": [
                     0,
@@ -205,7 +212,6 @@ def test_bad_opcodes(
                     31,
                     32,
                     33,
-                    34,
                     35,
                     36,
                     37,

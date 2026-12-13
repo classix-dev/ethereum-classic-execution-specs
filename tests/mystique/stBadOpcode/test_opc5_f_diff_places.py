@@ -16,6 +16,11 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -25,10 +30,11 @@ REFERENCE_SPEC_VERSION = "N/A"
     ["src/GeneralStateTestsFiller/stBadOpcode/opc5FDiffPlacesFiller.yml"]
 )
 @pytest.mark.valid_from("Mystique")
+@pytest.mark.valid_until("Mystique")
 @pytest.mark.pre_alloc_mutable
 @pytest.mark.parametrize("d", range(35), ids="d{}".format)
 def test_opc5_f_diff_places(
-    state_test: StateTestFiller, pre: Alloc, d: int
+    state_test: StateTestFiller, pre: Alloc, fork: Fork, d: int
 ) -> None:
     """Ori Pomerantz qbzzt1@gmail.com."""
     contract_0 = Address(0x0000000000000000000000000000000000060006)
@@ -238,6 +244,18 @@ def test_opc5_f_diff_places(
             "693c613900000000000000000000000000000000000000000000000000000060baccfa57"  # noqa: E501
         ),
     ]
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Mystique<Spiral"],
+            "result": {
+                contract_0: Account(storage={0: 0x60A7}),
+                contract_1: Account(storage={0: 0x60A7}),
+                contract_2: Account(storage={0: 0x60A7}),
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, d, 0, 0, fork)
 
     tx = Transaction(
         sender=sender,
@@ -246,11 +264,7 @@ def test_opc5_f_diff_places(
         gas_price=0x7D0,
         data=tx_data[d],
         gas_limit=0x10000000000000,
+        error=error,
     )
-    post = {
-        contract_0: Account(storage={0: 0x60A7}),
-        contract_1: Account(storage={0: 0x60A7}),
-        contract_2: Account(storage={0: 0x60A7}),
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

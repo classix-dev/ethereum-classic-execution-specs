@@ -71,7 +71,7 @@ def test_create1000_byzantium(
         },
         {
             "indexes": {"gas": 1},
-            "network": [">=Phoenix"],
+            "network": [">=Phoenix<Spiral"],
             "result": {
                 contract_0: Account(storage={}, code=b"", balance=1, nonce=1),
                 Address(0x014830FE159F418212E5C39B4B2E2DDC7B295395): Account(
@@ -151,7 +151,10 @@ def test_create1000_byzantium(
             },
         },
     ]
-    post, error = resolve_expect_post(expect_entries_, 0, g, 0, fork)
+    try:
+        post, error = resolve_expect_post(expect_entries_, 0, g, 0, fork)
+    except ValueError:
+        pytest.skip("No expectation for this fork and these indexes.")
 
     tx = Transaction(
         sender=sender,

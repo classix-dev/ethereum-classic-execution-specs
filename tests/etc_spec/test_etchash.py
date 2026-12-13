@@ -103,7 +103,9 @@ cached_cache = lru_cache(maxsize=1)(etchash.generate_cache)
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("package", ["thanos", "magneto", "mystique"])
+@pytest.mark.parametrize(
+    "package", ["thanos", "magneto", "mystique", "spiral"]
+)
 def test_proof_of_work_of_block_11700000(
     package: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

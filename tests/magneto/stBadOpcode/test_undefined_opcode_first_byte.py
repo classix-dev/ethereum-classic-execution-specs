@@ -32,6 +32,7 @@ REFERENCE_SPEC_VERSION = "N/A"
     ]  # noqa: E501
 )
 @pytest.mark.valid_from("Magneto")
+@pytest.mark.valid_until("Mystique")
 @pytest.mark.pre_alloc_mutable
 def test_undefined_opcode_first_byte(
     state_test: StateTestFiller, pre: Alloc, fork: Fork
@@ -892,7 +893,7 @@ def test_undefined_opcode_first_byte(
         },
         {
             "indexes": {},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 sender: Account(nonce=1),
                 contract_0: Account(

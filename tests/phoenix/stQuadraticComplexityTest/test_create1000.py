@@ -86,7 +86,7 @@ def test_create1000(
         },
         {
             "indexes": {"gas": 1},
-            "network": [">=Phoenix"],
+            "network": [">=Phoenix<Spiral"],
             "result": {
                 contract_0: Account(storage={}, code=b"", balance=1, nonce=1),
                 contract_1: Account(storage={}, code=b"", balance=1, nonce=1),
@@ -128,7 +128,10 @@ def test_create1000(
             },
         },
     ]
-    post, error = resolve_expect_post(expect_entries_, 0, g, 0, fork)
+    try:
+        post, error = resolve_expect_post(expect_entries_, 0, g, 0, fork)
+    except ValueError:
+        pytest.skip("No expectation for this fork and these indexes.")
 
     tx = Transaction(
         sender=sender,

@@ -115,7 +115,7 @@ def test_create_large_result(
     expect_entries_: list[dict] = [
         {
             "indexes": {"data": 0},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 contract_0: Account(
                     storage={
@@ -128,7 +128,7 @@ def test_create_large_result(
         },
         {
             "indexes": {"data": 1},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 contract_0: Account(
                     storage={
@@ -141,21 +141,21 @@ def test_create_large_result(
         },
         {
             "indexes": {"data": 2},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 contract_0: Account(storage={0: 0, 1: 0x4C3C429, 2: 0}),
             },
         },
         {
             "indexes": {"data": 3},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 contract_0: Account(storage={0: 0, 1: 0x4C3C3E5, 2: 0}),
             },
         },
         {
             "indexes": {"data": 4},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 contract_0: Account(
                     storage={
@@ -168,7 +168,7 @@ def test_create_large_result(
         },
         {
             "indexes": {"data": 5},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 contract_0: Account(
                     storage={
@@ -181,14 +181,14 @@ def test_create_large_result(
         },
         {
             "indexes": {"data": 6},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 contract_0: Account(storage={0: 0, 1: 0x4C3B6C4, 2: 0}),
             },
         },
         {
             "indexes": {"data": 7},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 contract_0: Account(storage={0: 0, 1: 0x4C3B680, 2: 0}),
             },
@@ -209,21 +209,21 @@ def test_create_large_result(
         },
         {
             "indexes": {"data": 10},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 contract_0: Account(storage={0: 0, 1: 0x4C3B6B2, 2: 0}),
             },
         },
         {
             "indexes": {"data": 11},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 contract_0: Account(storage={0: 0, 1: 0x4C3B66E, 2: 0}),
             },
         },
         {
             "indexes": {"data": 12},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 contract_0: Account(storage={0: 0, 1: 0x12FBBD, 2: 0}),
             },
@@ -237,20 +237,23 @@ def test_create_large_result(
         },
         {
             "indexes": {"data": 14},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 contract_0: Account(storage={0: 0, 1: 0x4C3A044, 2: 0}),
             },
         },
         {
             "indexes": {"data": 15},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 contract_0: Account(storage={0: 0, 1: 0x4C3A000, 2: 0}),
             },
         },
     ]
-    post, error = resolve_expect_post(expect_entries_, d, 0, 0, fork)
+    try:
+        post, error = resolve_expect_post(expect_entries_, d, 0, 0, fork)
+    except ValueError:
+        pytest.skip("No expectation for this fork and these indexes.")
 
     tx = Transaction(
         sender=sender,

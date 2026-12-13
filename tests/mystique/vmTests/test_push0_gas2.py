@@ -67,15 +67,23 @@ def test_push0_gas2(
     expect_entries_: list[dict] = [
         {
             "indexes": {"data": 0},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral"],
             "result": {
                 contract_0: Account(storage={}, balance=0),
                 contract_2: Account(storage={0: 0, 1: 1}),
             },
         },
         {
+            "indexes": {"data": 0},
+            "network": [">=Spiral"],
+            "result": {
+                contract_0: Account(storage={0: 4}, balance=0),
+                contract_2: Account(storage={0: 1, 1: 1}),
+            },
+        },
+        {
             "indexes": {"data": 1},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Spiral", ">=Spiral"],
             "result": {
                 contract_1: Account(storage={0: 5}, balance=0),
                 contract_2: Account(storage={0: 1, 1: 1}),
