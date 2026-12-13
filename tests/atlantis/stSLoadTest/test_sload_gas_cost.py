@@ -65,9 +65,16 @@ def test_sload_gas_cost(
         },
         {
             "indexes": {},
-            "network": [">=Phoenix"],
+            "network": [">=Phoenix<Magneto"],
             "result": {
                 contract_0: Account(storage={1: 0x320}),
+            },
+        },
+        {
+            "indexes": {},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(storage={1: 0x834}),
             },
         },
     ]

@@ -3,6 +3,21 @@
 # Written by `tools/etc.py lock`.
 
 [tests]
+"tests/berlin" = [
+    "eip2929_gas_cost_increases/test_call.py::test_call_insufficient_balance",
+    "eip2929_gas_cost_increases/test_call.py::test_call_precompile_range_boundaries",
+    "eip2929_gas_cost_increases/test_create.py::test_create_insufficient_balance",
+    "eip2929_gas_cost_increases/test_create.py::test_create_nonce_overflow",
+    "eip2929_gas_cost_increases/test_precompile_warming.py::test_precompile_warming",
+    "eip2929_gas_cost_increases/test_warm_status_revert.py::test_storage_warm_status_reverted_by_subcall",
+    "eip2929_gas_cost_increases/test_warm_status_revert.py::test_account_warm_status_reverted_by_subcall",
+    "eip2929_gas_cost_increases/test_warm_status_revert.py::test_access_list_slot_warmth_survives_failed_create2",
+    "eip2930_access_list/test_acl.py::test_account_storage_warm_cold_state",
+    "eip2930_access_list/test_acl.py::test_transaction_intrinsic_gas_cost",
+    "eip2930_access_list/test_acl.py::test_repeated_address_acl",
+    "eip2930_access_list/test_tx_intrinsic_gas.py::test_tx_intrinsic_gas",
+    "eip2930_access_list/test_tx_type.py::test_eip2930_tx_validity",
+]
 "tests/byzantium" = [
     "eip196_ec_add_mul/test_ecadd.py::test_valid",
     "eip196_ec_add_mul/test_ecadd.py::test_invalid",
@@ -230,6 +245,22 @@
     "test_withdrawals_trie_structure.py::test_withdrawal_leaf_embedding_boundary",
     "test_withdrawals_trie_structure.py::test_single_small_withdrawal_root_is_hashed",
     "test_withdrawals_trie_structure.py::test_withdrawal_branch_mixes_embedded_and_hashed",
+]
+"tests/osaka/eip7883_modexp_gas_increase" = [
+    "test_eip_mainnet.py::test_modexp_different_base_lengths",
+    "test_modexp_thresholds.py::test_vectors_from_eip",
+    "test_modexp_thresholds.py::test_vectors_from_legacy_tests",
+    "test_modexp_thresholds.py::test_modexp_invalid_inputs",
+    "test_modexp_thresholds.py::test_modexp_legacy_oversized_inputs",
+    "test_modexp_thresholds.py::test_modexp_boundary_inputs",
+    "test_modexp_thresholds.py::test_modexp_call_operations",
+    "test_modexp_thresholds.py::test_modexp_gas_usage_contract_wrapper",
+    "test_modexp_thresholds.py::test_modexp_used_in_transaction_entry_points",
+    "test_modexp_thresholds.py::test_contract_creation_transaction",
+    "test_modexp_thresholds.py::test_contract_initcode",
+    "test_modexp_thresholds.py::test_modexp_variable_gas_cost",
+    "test_modexp_thresholds.py::test_modexp_variable_gas_cost_exceed_tx_gas_cap",
+    "test_modexp_thresholds_transition.py::test_modexp_fork_transition",
 ]
 "tests/paris/security" = [
     "test_selfdestruct_balance_bug.py::test_tx_selfdestruct_balance_bug",
@@ -2107,6 +2138,10 @@
     "vmTests/test_random.py::test_random",
     "vmTests/test_sha3.py::test_sha3",
     "vmTests/test_suicide.py::test_suicide",
+]
+"tests/shanghai/eip3651_warm_coinbase" = [
+    "test_warm_coinbase.py::test_warm_coinbase_call_out_of_gas",
+    "test_warm_coinbase.py::test_warm_coinbase_gas_usage",
 ]
 "tests/spurious_dragon/eip155_simple_replay_attack_protection" = [
     "test_chain_id.py::test_legacy_chain_id_over_64_bits",

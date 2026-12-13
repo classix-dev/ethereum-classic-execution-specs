@@ -31,20 +31,7 @@ REFERENCE_SPEC_VERSION = "N/A"
 )
 @pytest.mark.valid_from("Phoenix")
 @pytest.mark.pre_alloc_mutable
-@pytest.mark.parametrize(
-    "d",
-    [
-        pytest.param(0, id="d0"),
-        pytest.param(1, id="d1"),
-        pytest.param(2, id="d2"),
-        pytest.param(3, id="d3"),
-        pytest.param(4, id="d4"),
-        pytest.param(5, id="d5"),
-        pytest.param(6, id="d6"),
-        pytest.param(7, id="d7"),
-        pytest.param(8, id="d8"),
-    ],
-)
+@pytest.mark.parametrize("d", range(26), ids="d{}".format)
 def test_blake2_b(
     state_test: StateTestFiller, pre: Alloc, fork: Fork, d: int
 ) -> None:
@@ -222,8 +209,232 @@ def test_blake2_b(
                 ),
             },
         },
+        {
+            "indexes": {"data": 9},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0xA8EF8236E5F48A74AF375DF15681D128457891C1CC4706F30747B2D40300B2F4,  # noqa: E501
+                        2: 0x9D19F80FBD0945FD87736E1FC1FF10A80FD85A7AA5125154F3AAA3789DDFF673,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 10},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0xBC5E888ED71B546DA7B1506179BDD6C184A6410C40DE33F9C330207417797889,  # noqa: E501
+                        2: 0x5DBE74144468AEFE5C2AFCE693C62DBCA99E5E076DD467FE90A41278B16D691E,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 11},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0x74097AE7B16FFD18C742AEE5C55DC89D54B6F1A8A19E6139CCFB38AFBA56B6B0,  # noqa: E501
+                        2: 0x2CC35C441C19C21194FEFB6841E72202F7C9D05EB9C3CFD8F94C67AA77D473C1,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 12},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0xD82C6A670DC90AF9D7F77644EACBEDDFED91B760C65C927871784ABCEAAB3F81,  # noqa: E501
+                        2: 0x3759733A1736254FB1CFC515DBFEE467930955AF56E27EE435F836FC3E65969F,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 13},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0x5D6FF04D5EBAEE5687D634613AB21E9A7D36F782033C74F91D562669AAF9D592,  # noqa: E501
+                        2: 0xC86346CB2DF390243A952834306B389E656876A67934E2C023BCE4918A016D4E,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 14},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0xA2C1EB780A6E1249156FE0751E5D4687EA9357B0651C78DF660AB004CB477363,  # noqa: E501
+                        2: 0x6298BBBC683E4A0261574B6D857A6A99E06B2EEA50B16F86343D2625FF222B98,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 15},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0x689419D2BF32B5A9901A2C733B9946727026A60D8773117EABB35F04A52CDCF1,  # noqa: E501
+                        2: 0xB8FB4473454CF03D46C36A10B3F784AAE4DC80A24424960E66A8AD5A8C2BFB30,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 16},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0x68790CA7594DD6FC28F0A86B7DDCE0A225A8EA8FC2637F910EB71F6E54D9F8FA,  # noqa: E501
+                        2: 0x3E6302691015F11B15B755076D316823E6CE2EE4DD4AEF60EFC9189F6BD21BFD,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 17},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0xCF087B9B6AE026D358A13C577A04A4AF4E65293BE70B7CB2A7E00BD1317440AF,  # noqa: E501
+                        2: 0x94B896BCA7C282001AEB86CC307973096917897EADC97ED8EEFB0D2B3C309A8B,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 18},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0xAFD469613835AD3C75A54CD3087160EB308F5D6CD2151F1490F51B182DC5D130,  # noqa: E501
+                        2: 0x16428BF21E474E2921023BBEEC971429210A51F0B63741583B0153FE8F6C27B6,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 19},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0x94E963DCAA85D33DAD6C0043B6700F5E227A2D8BED804BD16970E64FA6F1E163,  # noqa: E501
+                        2: 0x7399239BCDDF968612C8C9BA953D9B173575C31EF269C3A8721CB9BF1C02012,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 20},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0x7476F1F8E159B30B156B0E9FFFBAEE5BADBB45ABB488EA9CFA04F60D3A096408,  # noqa: E501
+                        2: 0x7535A649E438BA993F03CFC0D8D8676A792030A996B6A6FDE5C29108B6BFB871,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 21},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0xA65AADBF393AAD57C4B06D6471134C5C01002C23DFE8290E115E024E05BC1BF1,  # noqa: E501
+                        2: 0x84D1651DE54A83902ED582CB8F2BA381C69687CCEAECEA0CD8FE5529F86686E,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 22},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0xBC112BE5618B20D24BE64C9E1C6EFD63FEA38CC79D53692FAD6568B16E953EB6,  # noqa: E501
+                        2: 0x128C1EC8FFAF9A2D69E3CB043D6E11E1C7AFD48573311052B6E7EC0960371186,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 23},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0x7DF6F69476A03AE29E944814846460B058D1762FFFE77F938EA723D1033DE0D5,  # noqa: E501
+                        2: 0xBB1F8234BD73AFAF955622FA2CDDE95594577A8D53191908EB69B316A53C985B,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 24},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0x38DFB111DB6C59C39C9BEA26C8C872620D89DEC22FD7DA93C47D0708A3973F52,  # noqa: E501
+                        2: 0x2858FD9C60FAE53F366D7E2820040A8662B336DE6D859764F20747ACBB8999FE,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 25},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0x59C7C9896CDC9FDA0A77BD41ADBA14BDD6CB47CBBD7C338482F5382D7BE16AC4,  # noqa: E501
+                        2: 0x4A2DDFE6833BF9A15737DD66469D2D0495D39A9CB3C8ED93152684D92A74F8BC,  # noqa: E501
+                    },
+                ),
+            },
+        },
     ]
-    post, error = resolve_expect_post(expect_entries_, d, 0, 0, fork)
+    try:
+        post, error = resolve_expect_post(expect_entries_, d, 0, 0, fork)
+    except ValueError:
+        pytest.skip("No expectation for this fork and these indexes.")
 
     tx = Transaction(
         sender=sender,

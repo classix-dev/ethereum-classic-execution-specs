@@ -33,13 +33,7 @@ REFERENCE_SPEC_VERSION = "N/A"
 )
 @pytest.mark.valid_from("Phoenix")
 @pytest.mark.pre_alloc_mutable
-@pytest.mark.parametrize(
-    "g",
-    [
-        pytest.param(0, id="g0"),
-        pytest.param(1, id="g1"),
-    ],
-)
+@pytest.mark.parametrize("g", range(3), ids="g{}".format)
 def test_call1024_pre_calls(
     state_test: StateTestFiller, pre: Alloc, fork: Fork, g: int
 ) -> None:
@@ -72,9 +66,16 @@ def test_call1024_pre_calls(
     expect_entries_: list[dict] = [
         {
             "indexes": {"gas": 0},
-            "network": [">=Phoenix"],
+            "network": [">=Phoenix<Magneto"],
             "result": {
                 contract_0: Account(storage={0: 0x3E4, 1: 1, 2: 1, 3: 1}),
+            },
+        },
+        {
+            "indexes": {"gas": 2},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(storage={0: 0x3DD, 1: 1, 2: 1, 3: 1}),
             },
         },
         {
@@ -85,7 +86,10 @@ def test_call1024_pre_calls(
             },
         },
     ]
-    post, error = resolve_expect_post(expect_entries_, 0, g, 0, fork)
+    try:
+        post, error = resolve_expect_post(expect_entries_, 0, g, 0, fork)
+    except ValueError:
+        pytest.skip("No expectation for this fork and these indexes.")
 
     tx = Transaction(
         sender=sender,

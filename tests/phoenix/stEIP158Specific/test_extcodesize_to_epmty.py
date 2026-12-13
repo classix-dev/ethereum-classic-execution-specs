@@ -16,8 +16,12 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
 
 from tests.atlantis.empty_account import EmptyAccount
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -30,7 +34,9 @@ REFERENCE_SPEC_VERSION = "N/A"
 )
 @pytest.mark.valid_from("Phoenix")
 @pytest.mark.pre_alloc_mutable
-def test_extcodesize_to_epmty(state_test: StateTestFiller, pre: Alloc) -> None:
+def test_extcodesize_to_epmty(
+    state_test: StateTestFiller, pre: Alloc, fork: Fork
+) -> None:
     """Test EXTCODESIZE_toEpmty."""
     contract_0 = Address(0xB94F5374FCE5EDBC8E2A8697C15331677E6EBF0B)
     contract_1 = Address(0xC94F5374FCE5EDBC8E2A8697C15331677E6EBF0B)
@@ -54,15 +60,32 @@ def test_extcodesize_to_epmty(state_test: StateTestFiller, pre: Alloc) -> None:
     )
     pre[contract_1] = EmptyAccount()
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Phoenix<Magneto"],
+            "result": {
+                contract_0: Account(storage={0x64: 0x5ED}),
+                contract_1: Account(storage={}, code=b"", balance=0, nonce=0),
+            },
+        },
+        {
+            "indexes": {},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(storage={0x64: 0x12D1}),
+                contract_1: Account(storage={}, code=b"", balance=0, nonce=0),
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_0,
         gas_price=0xA,
         gas_limit=0x927C0,
+        error=error,
     )
-    post = {
-        contract_0: Account(storage={0x64: 0x5ED}),
-        contract_1: Account(storage={}, code=b"", balance=0, nonce=0),
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

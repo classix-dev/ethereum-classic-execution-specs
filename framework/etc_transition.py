@@ -19,6 +19,7 @@ from .etc_forks import (
     DieHard,
     GasReprice,
     Gotham,
+    Magneto,
     Phoenix,
     Thanos,
 )
@@ -34,6 +35,7 @@ __all__ = [
     "AtlantisToAghartaAt5",
     "AghartaToPhoenixAt5",
     "PhoenixToThanosAt5",
+    "ThanosToMagnetoAt5",
 ]
 
 
@@ -96,5 +98,12 @@ class AghartaToPhoenixAt5(TransitionBaseClass):
 @transition_fork(to_fork=Thanos, from_fork=Phoenix, at_block=5)
 class PhoenixToThanosAt5(TransitionBaseClass):
     """Phoenix to Thanos transition at block 5."""
+
+    pass
+
+
+@transition_fork(to_fork=Magneto, from_fork=Thanos, at_block=5)
+class ThanosToMagnetoAt5(TransitionBaseClass):
+    """Thanos to Magneto transition at block 5."""
 
     pass

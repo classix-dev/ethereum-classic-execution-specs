@@ -16,6 +16,11 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -26,7 +31,9 @@ REFERENCE_SPEC_VERSION = "N/A"
 )
 @pytest.mark.valid_from("Phoenix")
 @pytest.mark.pre_alloc_mutable
-def test_ab_acalls2(state_test: StateTestFiller, pre: Alloc) -> None:
+def test_ab_acalls2(
+    state_test: StateTestFiller, pre: Alloc, fork: Fork
+) -> None:
     """Test ABAcalls2."""
     contract_0 = Address(0x095E7BAEA6A6C7C4C2DFEB977EFAC326AF552D87)
     contract_1 = Address(0x945304EB96065B2A98B57A48A06AE28D285A71B5)
@@ -55,16 +62,33 @@ def test_ab_acalls2(state_test: StateTestFiller, pre: Alloc) -> None:
     )
     pre[sender] = Account(balance=0xDE0B6B3A7640000)
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Phoenix<Magneto"],
+            "result": {
+                contract_0: Account(storage={0: 0xC4}),
+                contract_1: Account(storage={0: 0xC4}),
+            },
+        },
+        {
+            "indexes": {},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(storage={0: 0xC9}),
+                contract_1: Account(storage={0: 0xC9}),
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_0,
         gas_price=0xA,
         gas_limit=0x3B9ACA00,
         value=0x186A0,
+        error=error,
     )
-    post = {
-        contract_0: Account(storage={0: 0xC4}),
-        contract_1: Account(storage={0: 0xC4}),
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

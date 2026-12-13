@@ -80,11 +80,20 @@ def test_static_call50000_ecrec(
     expect_entries_: list[dict] = [
         {
             "indexes": {"data": 0},
-            "network": [">=Phoenix"],
+            "network": [">=Phoenix<Magneto"],
             "result": {
                 contract_0: Account(storage={0: 0, 1: 1}),
                 sender: Account(storage={}, nonce=1),
                 contract_1: Account(storage={}, nonce=0),
+            },
+        },
+        {
+            "indexes": {"data": 0},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(storage={0: 1, 1: 1}),
+                sender: Account(storage={}, nonce=1),
+                contract_1: Account(storage={1: 0xC350}, nonce=0),
             },
         },
         {

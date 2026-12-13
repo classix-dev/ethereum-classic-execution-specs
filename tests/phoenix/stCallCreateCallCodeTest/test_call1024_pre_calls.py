@@ -73,9 +73,16 @@ def test_call1024_pre_calls(
         },
         {
             "indexes": {"gas": 1},
-            "network": [">=Phoenix"],
+            "network": [">=Phoenix<Magneto"],
             "result": {
                 contract_0: Account(storage={0: 0x3E4, 1: 1, 2: 1, 3: 1}),
+            },
+        },
+        {
+            "indexes": {"gas": 1},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(storage={0: 0x401, 1: 1, 2: 0, 3: 0}),
             },
         },
     ]

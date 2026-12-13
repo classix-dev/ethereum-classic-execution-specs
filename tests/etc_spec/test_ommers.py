@@ -31,6 +31,7 @@ ALL_FORKS = [
     "agharta",
     "phoenix",
     "thanos",
+    "magneto",
 ]
 ATLANTIS_AND_LATER = ALL_FORKS[4:]
 

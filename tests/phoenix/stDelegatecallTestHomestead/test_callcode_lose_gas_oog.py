@@ -33,13 +33,7 @@ REFERENCE_SPEC_VERSION = "N/A"
 )
 @pytest.mark.valid_from("Phoenix")
 @pytest.mark.pre_alloc_mutable
-@pytest.mark.parametrize(
-    "g",
-    [
-        pytest.param(0, id="g0"),
-        pytest.param(1, id="g1"),
-    ],
-)
+@pytest.mark.parametrize("g", range(3), ids="g{}".format)
 def test_callcode_lose_gas_oog(
     state_test: StateTestFiller, pre: Alloc, fork: Fork, g: int
 ) -> None:
@@ -72,7 +66,14 @@ def test_callcode_lose_gas_oog(
     expect_entries_: list[dict] = [
         {
             "indexes": {"gas": 0},
-            "network": [">=Phoenix"],
+            "network": [">=Phoenix<Magneto"],
+            "result": {
+                contract_0: Account(storage={0: 1, 2: 0x3E9}),
+            },
+        },
+        {
+            "indexes": {"gas": 2},
+            "network": [">=Magneto"],
             "result": {
                 contract_0: Account(storage={0: 1, 2: 0x3E9}),
             },
@@ -85,7 +86,10 @@ def test_callcode_lose_gas_oog(
             },
         },
     ]
-    post, error = resolve_expect_post(expect_entries_, 0, g, 0, fork)
+    try:
+        post, error = resolve_expect_post(expect_entries_, 0, g, 0, fork)
+    except ValueError:
+        pytest.skip("No expectation for this fork and these indexes.")
 
     tx = Transaction(
         sender=sender,

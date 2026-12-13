@@ -16,8 +16,12 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
 
 from tests.atlantis.empty_account import EmptyAccount
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -30,7 +34,9 @@ REFERENCE_SPEC_VERSION = "N/A"
 )
 @pytest.mark.valid_from("Phoenix")
 @pytest.mark.pre_alloc_mutable
-def test_failed_tx_xcf416c53(state_test: StateTestFiller, pre: Alloc) -> None:
+def test_failed_tx_xcf416c53(
+    state_test: StateTestFiller, pre: Alloc, fork: Fork
+) -> None:
     """Test failed_tx_xcf416c53."""
     contract_0 = Address(0x0000000000000000000000000000000000000003)
     contract_1 = Address(0x0E879AE28CDDDEB31A405A9DB354505A5560B0BD)
@@ -54,6 +60,18 @@ def test_failed_tx_xcf416c53(state_test: StateTestFiller, pre: Alloc) -> None:
     )
     pre[sender] = Account(balance=0xDE0B6B3A7640000, nonce=1)
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Phoenix<Magneto", ">=Magneto"],
+            "result": {
+                contract_0: Account.NONEXISTENT,
+                sender: Account(nonce=2),
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_1,
@@ -63,10 +81,7 @@ def test_failed_tx_xcf416c53(state_test: StateTestFiller, pre: Alloc) -> None:
             "97dd3054000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002bc"  # noqa: E501
         ),
         gas_limit=0xF8B7E0,
+        error=error,
     )
-    post = {
-        contract_0: Account.NONEXISTENT,
-        sender: Account(nonce=2),
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

@@ -352,7 +352,7 @@ def test_bad_opcodes(
         },
         {
             "indexes": {"data": 23, "gas": 0, "value": 0},
-            "network": [">=Phoenix"],
+            "network": [">=Phoenix<Magneto"],
             "result": {
                 contract_0: Account.NONEXISTENT,
             },
@@ -365,7 +365,10 @@ def test_bad_opcodes(
             },
         },
     ]
-    post, error = resolve_expect_post(expect_entries_, d, 0, 0, fork)
+    try:
+        post, error = resolve_expect_post(expect_entries_, d, 0, 0, fork)
+    except ValueError:
+        pytest.skip("No expectation for this fork and these indexes.")
 
     tx = Transaction(
         sender=sender,

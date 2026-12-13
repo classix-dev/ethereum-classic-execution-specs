@@ -16,6 +16,11 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -29,7 +34,7 @@ REFERENCE_SPEC_VERSION = "N/A"
 @pytest.mark.valid_from("Phoenix")
 @pytest.mark.pre_alloc_mutable
 def test_call_one_v_call_suicide(
-    state_test: StateTestFiller, pre: Alloc
+    state_test: StateTestFiller, pre: Alloc, fork: Fork
 ) -> None:
     """Test CALL_OneVCallSuicide."""
     contract_0 = Address(0xB94F5374FCE5EDBC8E2A8697C15331677E6EBF0B)
@@ -57,15 +62,32 @@ def test_call_one_v_call_suicide(
         code=Bytes("73b94f5374fce5edbc8e2a8697c15331677e6ebf0bff00")
     )
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Phoenix<Magneto"],
+            "result": {
+                contract_0: Account(storage={0x64: 0x3095}),
+                contract_1: Account.NONEXISTENT,
+            },
+        },
+        {
+            "indexes": {},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(storage={0x64: 0x3801}),
+                contract_1: Account.NONEXISTENT,
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_0,
         gas_price=0xA,
         gas_limit=0x927C0,
+        error=error,
     )
-    post = {
-        contract_0: Account(storage={0x64: 0x3095}),
-        contract_1: Account.NONEXISTENT,
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

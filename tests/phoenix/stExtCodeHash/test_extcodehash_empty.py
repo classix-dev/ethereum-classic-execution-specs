@@ -127,7 +127,22 @@ def test_extcodehash_empty(
     expect_entries_: list[dict] = [
         {
             "indexes": {"data": [0, 1]},
-            "network": [">=Phoenix"],
+            "network": [">=Magneto"],
+            "result": {
+                contract_2: Account(
+                    storage={
+                        0: 0,  # noqa: E501
+                        1: 0,  # noqa: E501
+                        2: 0,  # noqa: E501
+                        3: 0xC5D2460186F7233C927E7DB2DCC703C0E500B653CA82273B7BFAD8045D85A470,  # noqa: E501
+                        4: 0x64,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": [0, 1]},
+            "network": [">=Phoenix<Magneto"],
             "result": {
                 contract_2: Account(
                     storage={
@@ -142,7 +157,22 @@ def test_extcodehash_empty(
         },
         {
             "indexes": {"data": [2, 3, 4, 5]},
-            "network": [">=Phoenix"],
+            "network": [">=Magneto"],
+            "result": {
+                contract_2: Account(
+                    storage={
+                        0: 0,  # noqa: E501
+                        1: 0xC5D2460186F7233C927E7DB2DCC703C0E500B653CA82273B7BFAD8045D85A470,  # noqa: E501
+                        2: 0,  # noqa: E501
+                        3: 0xC5D2460186F7233C927E7DB2DCC703C0E500B653CA82273B7BFAD8045D85A470,  # noqa: E501
+                        4: 0x64,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": [2, 3, 4, 5]},
+            "network": [">=Phoenix<Magneto"],
             "result": {
                 contract_2: Account(
                     storage={
@@ -157,7 +187,22 @@ def test_extcodehash_empty(
         },
         {
             "indexes": {"data": 6},
-            "network": [">=Phoenix"],
+            "network": [">=Magneto"],
+            "result": {
+                contract_2: Account(
+                    storage={
+                        0: 1,  # noqa: E501
+                        1: 0xBC36789E7A1E281436464229828F817D6612F7B477D66591FF96A9E064BCC98A,  # noqa: E501
+                        2: 0,  # noqa: E501
+                        3: 0xBC36789E7A1E281436464229828F817D6612F7B477D66591FF96A9E064BCC98A,  # noqa: E501
+                        4: 0x64,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 6},
+            "network": [">=Phoenix<Magneto"],
             "result": {
                 contract_2: Account(
                     storage={
@@ -172,7 +217,22 @@ def test_extcodehash_empty(
         },
         {
             "indexes": {"data": 7},
-            "network": [">=Phoenix"],
+            "network": [">=Magneto"],
+            "result": {
+                contract_2: Account(
+                    storage={
+                        0: 4,  # noqa: E501
+                        1: 0x2951F94CC6DB6E9B3DE9E43CCBD2C84491C46FC3BE255C6634299F82B37BAAF8,  # noqa: E501
+                        2: 0x6160A7FF00000000000000000000000000000000000000000000000000000000,  # noqa: E501
+                        3: 0x2951F94CC6DB6E9B3DE9E43CCBD2C84491C46FC3BE255C6634299F82B37BAAF8,  # noqa: E501
+                        4: 0x64,  # noqa: E501
+                    },
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 7},
+            "network": [">=Phoenix<Magneto"],
             "result": {
                 contract_2: Account(
                     storage={

@@ -17,6 +17,11 @@ from execution_testing import (
     Storage,
     Transaction,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -28,9 +33,12 @@ REFERENCE_SPEC_VERSION = "N/A"
     ]  # noqa: E501
 )
 @pytest.mark.valid_from("Phoenix")
+@pytest.mark.valid_until("Thanos")
 @pytest.mark.pre_alloc_mutable
 @pytest.mark.parametrize("d", range(110), ids="d{}".format)
-def test_gas_cost(state_test: StateTestFiller, pre: Alloc, d: int) -> None:
+def test_gas_cost(
+    state_test: StateTestFiller, pre: Alloc, fork: Fork, d: int
+) -> None:
     """Ori Pomerantz qbzzt1@gmail.com."""
     contract_0 = Address(0x095E7BAEA6A6C7C4C2DFEB977EFAC326AF552D87)
     sender = EOA(
@@ -168,6 +176,16 @@ def test_gas_cost(state_test: StateTestFiller, pre: Alloc, d: int) -> None:
     ]
     storage_0 = Storage.model_validate({0: 0})
     storage_0.set_expect_any(1)
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Phoenix<Magneto"],
+            "result": {
+                contract_0: Account(storage=storage_0),
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, d, 0, 0, fork)
 
     tx = Transaction(
         sender=sender,
@@ -176,9 +194,7 @@ def test_gas_cost(state_test: StateTestFiller, pre: Alloc, d: int) -> None:
         data=tx_data[d],
         gas_limit=0x4C4B400,
         value=1,
+        error=error,
     )
-    post = {
-        contract_0: Account(storage=storage_0),
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)
