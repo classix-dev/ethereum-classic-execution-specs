@@ -19,6 +19,7 @@ DEFUSE_AND_LATER = [
     "atlantis",
     "agharta",
     "phoenix",
+    "thanos",
 ]
 """Forks without a difficulty bomb."""
 

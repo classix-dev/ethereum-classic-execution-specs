@@ -1,0 +1,29 @@
+# Thanos (ECIP-1099): Phoenix with Etchash.
+#
+# The format is described in recipes/README.md, and
+# `python3 -m eels_align explain` prints this file as sentences.
+
+package = "thanos"
+base = "istanbul"
+after = "phoenix"
+
+# Applied in this order. Changes that take whole files come first.
+changes = [
+    "ECIP-1099",
+    "ECIP-1017",
+    "ECIP-1041",
+    "EIP-649",
+    "EIP-161",
+]
+
+[change.ECIP-1099]
+title = "Etchash"
+reason = """
+The proof of work is Etchash: Ethash with an epoch of 60,000 blocks. The
+cache and dataset sizes come from a module of this repository; the hashing
+stays that of EELS.
+"""
+steps = [
+    { add = "etchash.py", own = "etc/etchash.py" },
+    { import = ["dataset_size", "generate_cache"], module = ".etchash", in = "fork.py" },
+]

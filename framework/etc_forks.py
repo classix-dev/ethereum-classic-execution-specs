@@ -25,6 +25,7 @@ __all__ = [
     "Atlantis",
     "Agharta",
     "Phoenix",
+    "Thanos",
 ]
 
 
@@ -103,5 +104,15 @@ class Phoenix(
     Agharta,
 ):
     """Phoenix fork (ECIP-1088), block 10,500,839."""
+
+    pass
+
+
+class Thanos(Phoenix):
+    """
+    Thanos fork (ECIP-1099), block 11,700,000.
+
+    It only changes the proof of work, which fixtures do not check.
+    """
 
     pass

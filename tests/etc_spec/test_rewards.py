@@ -48,6 +48,7 @@ GOTHAM_AND_LATER = [
     "atlantis",
     "agharta",
     "phoenix",
+    "thanos",
 ]
 
 

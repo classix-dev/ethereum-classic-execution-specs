@@ -9,7 +9,7 @@ The specification and the test framework come from the Ethereum execution specif
 | Path | What it holds |
 | --- | --- |
 | `recipes/` | One directory per ETC fork, with its specification as the EELS fork it starts from, the fork it follows and its changes, its lock and its `__init__.py`. See [Fork packages](#fork-packages). |
-| `etc/` | Python modules with the rules Ethereum Classic does not share with Ethereum: rewards, the difficulty bomb pause. Recipes add them to the packages. |
+| `etc/` | Python modules with the rules Ethereum Classic does not share with Ethereum: rewards, Etchash, the difficulty bomb pause. Recipes add them to the packages. |
 | `eels_align/` | The alignment library, which builds a fork package from a recipe and an EELS checkout. |
 | `framework/` | The ETC fork and transition definitions for the EELS test framework, and a plugin for the EELS block validator. |
 | `tests/<fork package>/` | Tests written for an ETC fork. They produce fixtures. Some are ported from the static fillers of `ethereum/tests`; the `ported_from` marker of such a test names the filler. Frontier and Homestead, whose packages come from EELS, have theirs in `tests/eth_frontier/` and `tests/eth_homestead/`, each with a README. |
@@ -42,7 +42,7 @@ tools/etc.py fill --fork Homestead tests/eth_homestead tests/etc_upstream --outp
 Fill fixtures for a range of forks, including the transitions between them:
 
 ```
-tools/etc.py fill --from Frontier --until Phoenix tests/etc_upstream --output $PWD/fixtures
+tools/etc.py fill --from Frontier --until Thanos tests/etc_upstream --output $PWD/fixtures
 ```
 
 `fill` assembles the scratch checkout in `.eels/` and runs the EELS `fill` command there. Every argument after `fill` is passed to it unchanged, and `--chain-id 61` is added unless a chain identifier is given. Paths are relative to `.eels/`, so the examples write the fixtures into `$PWD/fixtures`, the directory `fixtures/` of this repository. [How the assembly works](CONTRIBUTING.md#how-the-assembly-works) shows where the material of this repository is placed there.
@@ -195,6 +195,7 @@ The tarball is reproducible: the same fixtures always give the same bytes, so an
 | [Atlantis](recipes/atlantis/spec.toml) | `Atlantis` | `atlantis` | 8,772,000 |
 | [Agharta](recipes/agharta/spec.toml) | `Agharta` | `agharta` | 9,573,000 |
 | [Phoenix](recipes/phoenix/spec.toml) | `Phoenix` | `phoenix` | 10,500,839 |
+| [Thanos](recipes/thanos/spec.toml) | `Thanos` | `thanos` | 11,700,000 |
 
 Frontier and Homestead are the first two forks of Ethereum Classic. Ethereum shares them, so their packages and classes are those of EELS, and they keep the EELS names. At block 1,920,000, during Homestead, Ethereum left this chain with the DAO fork (EIP-779). Ethereum Classic kept the chain and its rules: Homestead runs unchanged up to Gas Reprice. No fixture covers that block: the chain of a test starts at block 0, as clients can refuse a genesis block with another number. Transitions are named after the two forks and the activation block, for example `GasRepriceToDieHardAt5`.
 
