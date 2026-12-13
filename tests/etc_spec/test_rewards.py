@@ -50,6 +50,7 @@ GOTHAM_AND_LATER = [
     "phoenix",
     "thanos",
     "magneto",
+    "mystique",
 ]
 
 

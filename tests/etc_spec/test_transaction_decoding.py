@@ -11,7 +11,7 @@ import pytest
 
 from ethereum.exceptions import InvalidBlock
 
-TYPED_TRANSACTION_FORKS = ["magneto"]
+TYPED_TRANSACTION_FORKS = ["magneto", "mystique"]
 
 
 @pytest.mark.parametrize("package", TYPED_TRANSACTION_FORKS)
@@ -25,7 +25,7 @@ def test_empty_typed_transaction(package: str) -> None:
 @pytest.mark.parametrize("package", TYPED_TRANSACTION_FORKS)
 @pytest.mark.parametrize("transaction_type", [0, 2, 3, 4, 0x7F])
 def test_unknown_transaction_type(package: str, transaction_type: int) -> None:
-    """Type 1 is the only typed transaction of Magneto."""
+    """Type 1 is the only typed transaction of Magneto and later forks."""
     transactions = import_module(f"ethereum.forks.{package}.transactions")
     exceptions = import_module(f"ethereum.forks.{package}.exceptions")
     with pytest.raises(exceptions.TransactionTypeError):

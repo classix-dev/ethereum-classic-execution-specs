@@ -56,10 +56,18 @@ def test_suicide_send_ether_to_me(
     expect_entries_: list[dict] = [
         {
             "indexes": {},
-            "network": [">=Phoenix<Magneto", ">=Magneto"],
+            "network": [">=Phoenix<Magneto", ">=Magneto<Mystique"],
             "result": {
                 contract_0: Account.NONEXISTENT,
                 sender: Account(balance=0xDE0B6B3A7607D86, nonce=1),
+            },
+        },
+        {
+            "indexes": {},
+            "network": [">=Mystique"],
+            "result": {
+                contract_0: Account.NONEXISTENT,
+                sender: Account(balance=0xDE0B6B3A75E81AC, nonce=1),
             },
         },
     ]

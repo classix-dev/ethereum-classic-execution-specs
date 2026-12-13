@@ -31,7 +31,7 @@ ETHASH_FORKS = [
     "agharta",
     "phoenix",
 ]
-ETCHASH_FORKS = ["thanos", "magneto"]
+ETCHASH_FORKS = ["thanos", "magneto", "mystique"]
 
 EMPTY_TRIE = Bytes32(
     bytes.fromhex(
