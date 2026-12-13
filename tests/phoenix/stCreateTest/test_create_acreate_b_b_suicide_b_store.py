@@ -1,0 +1,70 @@
+"""
+Test CREATE_AcreateB_BSuicide_BStore.
+
+Ported from:
+src/GeneralStateTestsFiller/stCreateTest/CREATE_AcreateB_BSuicide_BStoreFiller.json
+"""  # noqa: E501
+
+import pytest
+from execution_testing import (
+    EOA,
+    Account,
+    Address,
+    Alloc,
+    Bytes,
+    Environment,
+    StateTestFiller,
+    Transaction,
+)
+
+REFERENCE_SPEC_GIT_PATH = "N/A"
+REFERENCE_SPEC_VERSION = "N/A"
+
+
+@pytest.mark.ported_from(
+    [
+        "src/GeneralStateTestsFiller/stCreateTest/CREATE_AcreateB_BSuicide_BStoreFiller.json"
+    ]  # noqa: E501
+)
+@pytest.mark.valid_from("Phoenix")
+@pytest.mark.pre_alloc_mutable
+def test_create_acreate_b_b_suicide_b_store(
+    state_test: StateTestFiller, pre: Alloc
+) -> None:
+    """Test CREATE_AcreateB_BSuicide_BStore."""
+    contract_0 = Address(0xB94F5374FCE5EDBC8E2A8697C15331677E6EBF0B)
+    sender = EOA(
+        key=0x45A915E4D060149EB4365960E6A7A45F334393093061116B197E3240065FF2D8
+    )
+
+    env = Environment(
+        fee_recipient=Address(0x2ADC25665018AA1FE0E6BC666DAC8FC2697FF9BA),
+        difficulty=0x20000,
+        gas_limit=0x989680,
+        number=1,
+        timestamp=0x3E8,
+    )
+
+    pre[Address(0x1000000000000000000000000000000000000000)] = Account(
+        balance=1
+    )
+    pre[sender] = Account(balance=0xE8D4A51000)
+    pre[contract_0] = Account(
+        balance=0xE8D4A51000,
+        code=Bytes(
+            "60606040526000357c010000000000000000000000000000000000000000000000000000000090048063c04062261461003c57610037565b610002565b346100025761004e6004805050610050565b005b600060405160c9806101d3833901809050604051809103906000f080156100025790508073ffffffffffffffffffffffffffffffffffffffff166369bda7aa604051817c0100000000000000000000000000000000000000000000000000000000028152600401809050600060405180830381600087803b156100025760325a03f115610002575050508073ffffffffffffffffffffffffffffffffffffffff16633ac6dff3604051817c0100000000000000000000000000000000000000000000000000000000028152600401809050600060405180830381600087803b156100025760325a03f115610002575050508073ffffffffffffffffffffffffffffffffffffffff16636f118b2b600060405160200152604051817c0100000000000000000000000000000000000000000000000000000000028152600401809050602060405180830381600087803b156100025760325a03f115610002575050506040518051906020015060016000508190555060016000600050819055505b5056606060405260b98060106000396000f360606040526000357c0100000000000000000000000000000000000000000000000000000000900480633ac6dff314604d57806369bda7aa14605e5780636f118b2b14606f576049565b6002565b34600257605c60048050506094565b005b34600257606d600480505060a2565b005b34600257607e600480505060a8565b6040518082815260200191505060405180910390f35b600c6000600050819055505b565b6011ff5b565b6000600060005054905060b6565b9056"  # noqa: E501
+        ),
+    )
+
+    tx = Transaction(
+        sender=sender,
+        to=contract_0,
+        gas_price=0xA,
+        data=Bytes("c0406226"),
+        gas_limit=0x927C0,
+    )
+    post = {
+        contract_0: Account(storage={0: 1, 1: 0xC}),
+    }
+
+    state_test(env=env, pre=pre, post=post, tx=tx)

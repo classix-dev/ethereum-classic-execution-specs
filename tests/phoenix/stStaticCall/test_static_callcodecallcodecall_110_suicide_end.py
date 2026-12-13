@@ -1,0 +1,85 @@
+"""
+Test static_callcodecallcodecall_110_SuicideEnd.
+
+Ported from:
+src/GeneralStateTestsFiller/stStaticCall/static_callcodecallcodecall_110_SuicideEndFiller.json
+"""  # noqa: E501
+
+import pytest
+from execution_testing import (
+    EOA,
+    Account,
+    Address,
+    Alloc,
+    Bytes,
+    Environment,
+    StateTestFiller,
+    Transaction,
+)
+
+REFERENCE_SPEC_GIT_PATH = "N/A"
+REFERENCE_SPEC_VERSION = "N/A"
+
+
+@pytest.mark.ported_from(
+    [
+        "src/GeneralStateTestsFiller/stStaticCall/static_callcodecallcodecall_110_SuicideEndFiller.json"
+    ]  # noqa: E501
+)
+@pytest.mark.valid_from("Phoenix")
+@pytest.mark.pre_alloc_mutable
+@pytest.mark.parametrize("v", range(2), ids="v{}".format)
+def test_static_callcodecallcodecall_110_suicide_end(
+    state_test: StateTestFiller, pre: Alloc, v: int
+) -> None:
+    """Test static_callcodecallcodecall_110_SuicideEnd."""
+    contract_0 = Address(0x1000000000000000000000000000000000000000)
+    sender = EOA(
+        key=0x45A915E4D060149EB4365960E6A7A45F334393093061116B197E3240065FF2D8
+    )
+
+    env = Environment(
+        fee_recipient=Address(0x2ADC25665018AA1FE0E6BC666DAC8FC2697FF9BA),
+        difficulty=0x20000,
+        gas_limit=0x1C9C380,
+        number=1,
+        timestamp=0x3E8,
+    )
+
+    pre[contract_0] = Account(
+        balance=0xDE0B6B3A7640000,
+        code=Bytes(
+            "6040600060406000731000000000000000000000000000000000000001620249f0f46000555a60015500"  # noqa: E501
+        ),
+    )
+    pre[Address(0x1000000000000000000000000000000000000001)] = Account(
+        balance=0x2540BE400,
+        code=Bytes(
+            "6040600060406000731000000000000000000000000000000000000002620186a0f400"  # noqa: E501
+        ),
+    )
+    pre[Address(0x1000000000000000000000000000000000000002)] = Account(
+        balance=0x2540BE400,
+        code=Bytes(
+            "604060006040600073100000000000000000000000000000000000000361c350fa50731000000000000000000000000000000000000001ff00"  # noqa: E501
+        ),
+    )
+    pre[Address(0x1000000000000000000000000000000000000003)] = Account(
+        balance=0x2540BE400, code=Bytes("600160035200")
+    )
+    pre[sender] = Account(balance=0xDE0B6B3A7640000)
+
+    tx_value = [0, 1]
+
+    tx = Transaction(
+        sender=sender,
+        to=contract_0,
+        gas_price=0xA,
+        gas_limit=0x2DC6C0,
+        value=tx_value[v],
+    )
+    post = {
+        contract_0: Account.NONEXISTENT,
+    }
+
+    state_test(env=env, pre=pre, post=post, tx=tx)

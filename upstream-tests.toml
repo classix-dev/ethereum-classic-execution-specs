@@ -226,11 +226,8 @@ markers = { Byzantium = "Atlantis", Constantinople = "Agharta" }
 
 [[suite]]
 source = "tests/constantinople"
-markers = { Constantinople = "Agharta", ConstantinopleFix = "Agharta" }
+markers = { Constantinople = "Agharta", ConstantinopleFix = "Agharta", Istanbul = "Phoenix" }
 gates = { Cancun = 6780 }
-# Istanbul marks a test of the return data around CREATE2 that upstream
-# runs from Istanbul.
-not_for_etc = ["Istanbul"]
 
 [[suite.drop_bound]]
 file = "eip1014_create2/test_recreate.py"
@@ -240,11 +237,8 @@ reason = "Upstream ends the test before EIP-6780, which no ETC fork has."
 
 [[suite]]
 source = "tests/istanbul"
-markers = { Byzantium = "Atlantis", ConstantinopleFix = "Agharta" }
+markers = { Byzantium = "Atlantis", ConstantinopleFix = "Agharta", Istanbul = "Phoenix" }
 gates = { Istanbul = 152 }
-# Istanbul marks the tests of BLAKE2 (EIP-152) and CHAINID (EIP-1344),
-# which no ETC fork has.
-not_for_etc = ["Istanbul"]
 
 [[suite]]
 # A transaction of a type the fork does not have is invalid, and one with

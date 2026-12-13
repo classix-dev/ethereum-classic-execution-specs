@@ -24,6 +24,7 @@ __all__ = [
     "DefuseDifficultyBomb",
     "Atlantis",
     "Agharta",
+    "Phoenix",
 ]
 
 
@@ -88,5 +89,19 @@ class Agharta(eips.EIP1052, eips.EIP1014, eips.EIP145, Atlantis):
 
     It has the Constantinople changes as in Petersburg, except EIP-1234.
     """
+
+    pass
+
+
+class Phoenix(
+    eips.EIP2200,
+    eips.EIP2028,
+    eips.EIP1884,
+    eips.EIP1344,
+    eips.EIP1108,
+    eips.EIP152,
+    Agharta,
+):
+    """Phoenix fork (ECIP-1088), block 10,500,839."""
 
     pass

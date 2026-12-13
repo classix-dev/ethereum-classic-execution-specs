@@ -1,0 +1,16 @@
+# Phoenix (ECIP-1088): Istanbul, on the rules of Ethereum Classic.
+#
+# The format is described in recipes/README.md, and
+# `python3 -m eels_align explain` prints this file as sentences.
+
+package = "phoenix"
+base = "istanbul"
+after = "agharta"
+
+# Applied in this order. Changes that take whole files come first.
+changes = [
+    "ECIP-1017",
+    "ECIP-1041",
+    "EIP-649",
+    "EIP-161",
+]

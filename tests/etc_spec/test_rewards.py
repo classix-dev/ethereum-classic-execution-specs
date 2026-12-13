@@ -47,6 +47,7 @@ GOTHAM_AND_LATER = [
     "defuse_difficulty_bomb",
     "atlantis",
     "agharta",
+    "phoenix",
 ]
 
 
