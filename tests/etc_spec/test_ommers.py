@@ -27,7 +27,9 @@ ALL_FORKS = [
     "die_hard",
     "gotham",
     "defuse_difficulty_bomb",
+    "atlantis",
 ]
+ATLANTIS_AND_LATER = ALL_FORKS[4:]
 
 EMPTY_TRIE = Bytes32(
     bytes.fromhex(
@@ -44,6 +46,7 @@ class Chain:
     def __init__(self, package: str, monkeypatch: pytest.MonkeyPatch):
         self.fork: ModuleType = import_module(f"ethereum.forks.{package}.fork")
         self.blocks_module = import_module(f"ethereum.forks.{package}.blocks")
+        self.has_ommer_difficulty = package in ATLANTIS_AND_LATER
         monkeypatch.setattr(
             self.fork, "validate_proof_of_work", lambda _header: None
         )
@@ -85,16 +88,16 @@ class Chain:
         """Return a valid child header of `parent`."""
         number = parent.number + Uint(1)
         timestamp = parent.timestamp + U256(seconds)
-        difficulty = self.fork.calculate_block_difficulty(
-            number, timestamp, parent.timestamp, parent.difficulty
-        )
+        arguments = [number, timestamp, parent.timestamp, parent.difficulty]
+        if self.has_ommer_difficulty:
+            arguments.append(parent.ommers_hash != self.ommers_hash(()))
         return replace(
             parent,
             parent_hash=keccak256(rlp.encode(parent)),
             ommers_hash=self.ommers_hash(()),
             number=number,
             timestamp=timestamp,
-            difficulty=difficulty,
+            difficulty=self.fork.calculate_block_difficulty(*arguments),
             extra_data=Bytes(extra),
         )
 

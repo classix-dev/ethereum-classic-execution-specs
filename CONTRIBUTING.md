@@ -72,7 +72,7 @@ The assembly fails on any reference to an Ethereum fork after Homestead that non
 Two more entries change one named test, with a reason:
 
 - `unskip` removes a skip mark that upstream defines in the file as a constant, such as `STORAGE_ONLY_ACCOUNT_SKIP`, when the rule it waits on is defined for Ethereum Classic. The test is filled and checked as any other.
-- `move_start` makes a test start at another fork when its upstream start is not the fork of a change it needs, such as a test marked `valid_from("Cancun")` that needs no change of Cancun.
+- `move_start` makes a test start at another fork when its upstream start is not the fork of a change it needs, such as a test marked `valid_from("Cancun")` that only needs `REVERT`.
 
 Ethereum Classic runs Frontier and Homestead as Ethereum does, so the fixtures start at Frontier, and a reused test that applies to them needs no entry for them.
 
@@ -149,7 +149,7 @@ Coverage of the ETC fork packages comes from three runs: the fill, the unit test
 export ETC_COVERAGE_PACKAGES=$(for d in recipes/*/; do basename "$d"; done | sed 's/^/ethereum.forks./' | paste -sd, -)
 export COVERAGE_RCFILE=$PWD/.coveragerc COVERAGE_FILE=$PWD/.coverage
 START=COVERAGE_PROCESS_START=$PWD/.coveragerc
-env $START tools/etc.py fill --copy --from Frontier --until DefuseDifficultyBomb \
+env $START tools/etc.py fill --copy --from Frontier --until Atlantis \
     tests/etc_upstream $(ls -d tests/*/ | grep -v etc_spec) \
     --output $PWD/fixtures -n 8
 tools/etc.py ommers --copy --output $PWD/fixtures
@@ -163,8 +163,8 @@ The last command prints the coverage of every ETC fork package.
 
 Some lines cannot run in any fixture or unit test, and are left as they are, as in the EELS fork the packages come from:
 
-- Code of later rules carried by the template: the transient storage functions, the EIP-161 account functions and `get_storage_original`, in every fork.
-- Checks that an earlier check makes unreachable, such as the ommer checks that a valid ommer header always passes, the call depth check of `process_message`.
+- Code of later rules carried by the template: the transient storage functions and `get_storage_original` in every fork, and the EIP-161 account functions before Atlantis.
+- Checks that an earlier check makes unreachable, such as the ommer checks that a valid ommer header always passes, the call depth check of `process_message`, the length checks of the alt_bn128 point decoders, and the subgroup check of G1 points.
 - Assertions on states the protocol never reaches, and `encode_account`, which nothing calls.
 
 ## Change a fork package

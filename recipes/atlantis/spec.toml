@@ -1,0 +1,52 @@
+# Atlantis (ECIP-1054): Byzantium, on the rules of Ethereum Classic.
+#
+# The format is described in recipes/README.md, and
+# `python3 -m eels_align explain` prints this file as sentences.
+
+package = "atlantis"
+base = "byzantium"
+after = "defuse_difficulty_bomb"
+
+# Applied in this order. Changes that take whole files come first.
+changes = [
+    "ECIP-1017",
+    "ECIP-1041",
+    "EIP-649",
+    "EIP-161",
+]
+
+# Changes of the fork this one follows that it does not apply.
+[drop]
+EIP-155 = """
+Byzantium, the base, already has the replay protection of Spurious Dragon:
+its transactions and the check of the chain identifier in
+`check_transaction`.
+"""
+EIP-160 = "Byzantium, the base, already has the EXP cost of Spurious Dragon."
+
+[change.EIP-649]
+title = "No difficulty bomb delay"
+reason = """
+Not adopted, as are the later delays (EIP-1234, EIP-2384, EIP-3554 and
+others): without a bomb there is nothing to delay. The rewards of EIP-649
+are replaced by ECIP-1017.
+"""
+steps = [
+    { remove = ["BOMB_DELAY_BLOCKS"], in = "fork.py" },
+]
+
+[change.EIP-161]
+title = "The RIPEMD160 exemption applies from Atlantis"
+reason = """
+The rule is the one of EELS. The comment says from when it applies on
+Ethereum Classic, which adopted EIP-161 in Atlantis.
+"""
+
+[[change.EIP-161.notes]]
+on = "incorporate_child_on_error/if#1"
+in = "vm/__init__.py"
+mode = "append"
+note = """
+That block is on Ethereum, but Ethereum Classic clients apply the same
+exemption from Atlantis on, as part of EIP-161.
+"""

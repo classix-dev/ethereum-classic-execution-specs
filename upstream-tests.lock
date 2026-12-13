@@ -3,6 +3,33 @@
 # Written by `tools/etc.py lock`.
 
 [tests]
+"tests/byzantium" = [
+    "eip196_ec_add_mul/test_ecadd.py::test_valid",
+    "eip196_ec_add_mul/test_ecadd.py::test_invalid",
+    "eip196_ec_add_mul/test_ecmul.py::test_valid",
+    "eip196_ec_add_mul/test_ecmul.py::test_invalid",
+    "eip196_ec_add_mul/test_gas.py::test_gas_costs",
+    "eip196_ec_add_mul/test_gas.py::test_invalid_gas_consumption",
+    "eip197_ec_pairing/test_ecpairing.py::test_valid",
+    "eip197_ec_pairing/test_ecpairing.py::test_fail",
+    "eip197_ec_pairing/test_ecpairing.py::test_invalid",
+    "eip197_ec_pairing/test_ecpairing.py::test_gas",
+    "eip197_ec_pairing/test_ecpairing_fuzzed.py::test_invalid_g1_point",
+    "eip197_ec_pairing/test_ecpairing_fuzzed.py::test_invalid_g2_point",
+    "eip197_ec_pairing/test_ecpairing_fuzzed.py::test_invalid_g2_subgroup",
+    "eip197_ec_pairing/test_ecpairing_fuzzed.py::test_negative",
+    "eip197_ec_pairing/test_ecpairing_fuzzed.py::test_positive",
+    "eip197_ec_pairing/test_gas.py::test_gas_costs",
+    "eip197_ec_pairing/test_gas.py::test_invalid_gas_consumption",
+    "eip198_modexp_precompile/test_modexp.py::test_modexp",
+    "eip211_return_data/test_call.py::test_call_clears_return_data_on_insufficient_balance",
+    "eip211_return_data/test_create.py::test_create_clears_return_data_on_insufficient_balance",
+    "eip211_return_data/test_selfdestruct.py::test_selfdestruct_clears_return_data",
+    "eip214_staticcall/test_staticcall.py::test_staticcall_reentrant_call_to_precompile",
+    "eip214_staticcall/test_staticcall.py::test_staticcall_call_to_precompile",
+    "eip214_staticcall/test_staticcall.py::test_staticcall_nested_call_to_precompile",
+    "eip214_staticcall/test_staticcall.py::test_staticcall_call_to_precompile_from_contract_init",
+]
 "tests/frontier" = [
     "create/test_create_collision.py::test_create_tx_collision",
     "create/test_create_collision.py::test_create_opcode_collision",
@@ -91,6 +118,16 @@
     "coverage/test_coverage.py::test_coverage",
     "identity_precompile/test_identity.py::test_identity_return_overwrite",
     "identity_precompile/test_identity.py::test_identity_return_buffer_modify",
+]
+"tests/istanbul" = [
+    "eip1344_chainid/test_chainid.py::test_chainid",
+    "eip152_blake2/test_blake2.py::test_blake2b",
+    "eip152_blake2/test_blake2.py::test_blake2b_invalid_input",
+    "eip152_blake2/test_blake2.py::test_blake2b_gas",
+    "eip152_blake2/test_blake2.py::test_blake2b_large_gas_limit",
+    "eip152_blake2/test_blake2_delegatecall.py::test_blake2_precompile_delegatecall",
+    "eip2200_net_gas_metering/test_sstore_combinations.py::test_sstore_combinations_initial",
+    "eip2200_net_gas_metering/test_sstore_combinations.py::test_sstore_combinations_initial_staticcall_only",
 ]
 "tests/london/eip1559_fee_market_change" = [
     "test_tx_type.py::test_eip1559_tx_validity",
@@ -1972,6 +2009,12 @@
 ]
 "tests/spurious_dragon/eip155_simple_replay_attack_protection" = [
     "test_chain_id.py::test_legacy_chain_id_over_64_bits",
+]
+"tests/spurious_dragon/eip161_state_trie_clearing" = [
+    "test_deleted_account_storage.py::test_zero_tip_deletes_coinbase_storage",
+    "test_touched_account_emptiness.py::test_extcodehash_after_precompile_touch",
+    "test_touched_account_emptiness.py::test_call_new_account_charge_after_precompile_touch",
+    "test_touched_account_emptiness.py::test_selfdestruct_beneficiary_charge_after_precompile_touch",
 ]
 "tests/tangerine_whistle" = [
     "eip150_operation_gas_costs/test_eip150_selfdestruct.py::test_selfdestruct_to_account",

@@ -97,18 +97,26 @@
 
 [[suite]]
 source = "tests/frontier"
+markers = { SpuriousDragon = "Atlantis", Byzantium = "Atlantis" }
 # London stands for EIP-3541 in test_create_one_byte, which has no class in
 # the framework and activated together with EIP-3529 in London.
 gates = { TangerineWhistle = 150, SpuriousDragon = 161, Byzantium = 214, Berlin = 2929, London = 3529 }
-# Byzantium marks tests of the return data instructions (EIP-211), of the
-# precompiles of Byzantium and of the call gas costs from Byzantium on, and
-# Berlin tests of the gas costs of EIP-2929 and of the transaction type of
-# EIP-2930; no ETC fork has them. London marks the EIP-1559 transaction
-# type and a variant of the call gas test that only adds block access
-# lists; ETC has neither. Cancun marks a test that needs REVERT (EIP-140),
-# which no ETC fork has. Prague and Osaka mark tests of set-code
+# Berlin marks tests of the gas costs of EIP-2929 and of the transaction
+# type of EIP-2930, which no ETC fork has. London marks the EIP-1559
+# transaction type and a variant of the call gas test that only adds block
+# access lists; ETC has neither. Prague and Osaka mark tests of set-code
 # transactions and of CLZ.
-not_for_etc = ["Byzantium", "Berlin", "London", "Cancun", "Prague", "Osaka"]
+not_for_etc = ["Berlin", "London", "Prague", "Osaka"]
+
+[[suite.move_start]]
+file = "opcodes/test_all_opcodes.py"
+test = "test_cover_revert"
+valid_from = "Cancun"
+to = "Atlantis"
+reason = """
+The test creates a contract whose initcode stores and reverts, which needs
+REVERT (EIP-140) and no change of Cancun. Atlantis adopted EIP-140.
+"""
 
 [[suite.unskip]]
 file = "create/test_create_collision.py"
@@ -162,15 +170,6 @@ has.
 """
 
 [[suite.drop_bound]]
-file = "opcodes/test_selfdestruct.py"
-test = "test_double_kill"
-valid_before = "SpuriousDragon"
-reason = """
-Upstream ends the test at Spurious Dragon because of EIP-161, which no ETC
-fork has.
-"""
-
-[[suite.drop_bound]]
 file = "touch/test_touch.py"
 test = "test_zero_gas_price_and_touching"
 valid_before = "EIP1559"
@@ -200,9 +199,8 @@ eips = { Byzantium = 211, Constantinople = 1052, Istanbul = 1344, London = 3198,
 
 [[suite]]
 source = "tests/homestead"
-# Byzantium marks tests of the identity precompile that use the return
-# data instructions (EIP-211), which no ETC fork has.
-not_for_etc = ["Byzantium", "Cancun"]
+markers = { Byzantium = "Atlantis" }
+not_for_etc = ["Cancun"]
 
 [[suite]]
 source = "tests/tangerine_whistle"
@@ -215,6 +213,30 @@ not_for_etc = ["Berlin", "Cancun"]
 [[suite]]
 source = "tests/spurious_dragon/eip155_simple_replay_attack_protection"
 markers = { SpuriousDragon = "DieHard" }
+
+[[suite]]
+source = "tests/spurious_dragon/eip161_state_trie_clearing"
+markers = { SpuriousDragon = "Atlantis" }
+# ConstantinopleFix marks a test that needs EXTCODEHASH (EIP-1052), which
+# no ETC fork has. London marks a test of the EIP-1559 fee credit to the
+# coinbase.
+not_for_etc = ["ConstantinopleFix", "London"]
+
+[[suite]]
+source = "tests/byzantium"
+markers = { Byzantium = "Atlantis" }
+# Constantinople marks the cases with CREATE2 (EIP-1014), which no ETC
+# fork has.
+not_for_etc = ["Constantinople"]
+
+[[suite]]
+source = "tests/istanbul"
+markers = { Byzantium = "Atlantis" }
+gates = { Istanbul = 152 }
+# ConstantinopleFix marks a test of a DELEGATECALL to the BLAKE2 address
+# that upstream runs from Constantinople. Istanbul marks the tests of
+# BLAKE2 (EIP-152) and CHAINID (EIP-1344), which no ETC fork has.
+not_for_etc = ["ConstantinopleFix", "Istanbul"]
 
 [[suite]]
 # A transaction of a type the fork does not have is invalid, and one with

@@ -12,8 +12,11 @@ are chosen at the boundaries of the rules of that function, which are:
 - the Homestead rule (EIP-2): the difficulty changes by the parent
   difficulty divided by 2048 (rounded down), times a factor of
   `1 - seconds // 10`, which is at least -99;
-- the difficulty bomb, which adds `2 ** (period - 2)` for the period
-  `block // 100000`, from period 2 on;
+- the rule of EIP-100: the same, with a factor of
+  `(2 if the parent has ommers else 1) - seconds // 9`, which is also at
+  least -99;
+- the difficulty bomb, which in Frontier and Homestead adds
+  `2 ** (period - 2)` for the period `block // 100000`, from period 2 on;
 - the minimum difficulty, 131072, which applies after the adjustment and
   the bomb.
 
@@ -85,13 +88,32 @@ SECONDS = [
     # Far beyond the floor, and a time difference of 32 bits.
     100_000,
     2**32,
+    # The steps of EIP-100 (9 second steps), and its floor of -99, which is
+    # reached at 900 seconds without ommers in the parent and at 909 with
+    # them, and passed at 909 and at 918.
+    8,
+    17,
+    18,
+    26,
+    27,
+    28,
+    891,
+    899,
+    900,
+    908,
+    909,
+    917,
+    918,
 ]
 """Seconds between the parent and the block, in the grid."""
 
-FACTOR_SECONDS = [10 * k for k in range(1, 102)]
+FACTOR_SECONDS = [10 * k for k in range(1, 102)] + [
+    9 * k for k in range(1, 103)
+]
 """
 One time difference for each factor of the Homestead rule, from 0 down to
--99, and one past it.
+-99, and one past it; and one for each factor of the EIP-100 rule, from 2
+down to -99, and one past it.
 """
 
 FACTOR_DIFFICULTY = 2**50 + 2047
