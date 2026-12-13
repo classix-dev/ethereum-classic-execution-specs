@@ -28,6 +28,7 @@ ALL_FORKS = [
     "gotham",
     "defuse_difficulty_bomb",
     "atlantis",
+    "agharta",
 ]
 ATLANTIS_AND_LATER = ALL_FORKS[4:]
 

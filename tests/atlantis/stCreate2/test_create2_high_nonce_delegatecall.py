@@ -33,23 +33,7 @@ REFERENCE_SPEC_VERSION = "N/A"
 )
 @pytest.mark.valid_from("Atlantis")
 @pytest.mark.pre_alloc_mutable
-@pytest.mark.parametrize(
-    "d",
-    [
-        pytest.param(0, id="d0"),
-        pytest.param(1, id="d1"),
-        pytest.param(2, id="d2"),
-        pytest.param(3, id="d3"),
-        pytest.param(4, id="d4"),
-        pytest.param(5, id="d5"),
-        pytest.param(6, id="d6"),
-        pytest.param(7, id="d7"),
-        pytest.param(8, id="d8"),
-        pytest.param(9, id="d9"),
-        pytest.param(10, id="d10"),
-        pytest.param(11, id="d11"),
-    ],
-)
+@pytest.mark.parametrize("d", range(24), ids="d{}".format)
 def test_create2_high_nonce_delegatecall(
     state_test: StateTestFiller, pre: Alloc, fork: Fork, d: int
 ) -> None:
@@ -58,9 +42,13 @@ def test_create2_high_nonce_delegatecall(
     contract_1 = Address(0x000000000000000000000000FFFFFFFFFFFFFFFF)
     contract_2 = Address(0x049C7FABE0954923499FD0AFA1F2FBE44B5DA679)
     contract_3 = Address(0x04E9A8460199E670FFB592F93A2F74BDCB44B0BD)
-    contract_4 = Address(0x65546B5AC39D0D9BA23994D776FF0678A66B1374)
-    contract_5 = Address(0x721C813D049DC6FF41DBF256B5FC788E63BC6D70)
-    contract_6 = Address(0xB94F5374FCE5EDBC8E2A8697C15331677E6EBF0B)
+    contract_4 = Address(0x3F6FA2403E4D0326261150CEDA2534E7A636936B)
+    contract_5 = Address(0x65546B5AC39D0D9BA23994D776FF0678A66B1374)
+    contract_6 = Address(0x6A0A5D50D0A1CE10943B64EE28752A1314F45C39)
+    contract_7 = Address(0x721C813D049DC6FF41DBF256B5FC788E63BC6D70)
+    contract_8 = Address(0x7BCE6E037B79FD6B55D5CEB57C4AEAA480736C89)
+    contract_9 = Address(0x8D106F81F2B8E303FCEAB4DE325BB36A961AEB4C)
+    contract_10 = Address(0xB94F5374FCE5EDBC8E2A8697C15331677E6EBF0B)
     sender = EOA(
         key=0x45A915E4D060149EB4365960E6A7A45F334393093061116B197E3240065FF2D8
     )
@@ -87,7 +75,7 @@ def test_create2_high_nonce_delegatecall(
         storage={0xFFFF: 0xFFFFFFFFFFFFFFFF},
     )
     pre[sender] = Account(balance=0x3B9ACA00)
-    pre[contract_6] = Account(
+    pre[contract_10] = Account(
         nonce=0xFFFFFFFFFFFFFFFE,
         code=Bytes(
             "60043560243560443560643561ffff545b838110156047576460016000f3600052600560056020036000f06000811115603b576001820161ffff555b505b61ffff5490506010565b508060005260008414156065576020600060206000856103e85a03f4505b600184141560805760206000602060006000866103e85a03f2505b6002841415609b5760206000602060006000866103e85a03f1505b60005180600155600081111560bd5760006000600060006000856103e85a03f1505b5050505050"  # noqa: E501
@@ -183,10 +171,10 @@ def test_create2_high_nonce_delegatecall(
                     nonce=0xFFFFFFFFFFFFFFFF,
                 ),
                 contract_3: Account.NONEXISTENT,
-                contract_4: Account.NONEXISTENT,
                 contract_5: Account.NONEXISTENT,
+                contract_7: Account.NONEXISTENT,
                 sender: Account(nonce=1),
-                contract_6: Account(
+                contract_10: Account(
                     storage={1: 0, 2: 0, 0xFFFF: 0xFFFFFFFFFFFFFFFF},
                     nonce=0xFFFFFFFFFFFFFFFF,
                 ),
@@ -209,10 +197,10 @@ def test_create2_high_nonce_delegatecall(
                 ),
                 contract_2: Account(storage={1: 1}, code=Bytes("6001600155")),
                 contract_3: Account.NONEXISTENT,
-                contract_4: Account.NONEXISTENT,
                 contract_5: Account.NONEXISTENT,
+                contract_7: Account.NONEXISTENT,
                 sender: Account(nonce=1),
-                contract_6: Account(
+                contract_10: Account(
                     storage={
                         1: 0x49C7FABE0954923499FD0AFA1F2FBE44B5DA679,
                         0xFFFF: 0xFFFFFFFFFFFFFFFF,
@@ -234,10 +222,10 @@ def test_create2_high_nonce_delegatecall(
                     nonce=0xFFFFFFFFFFFFFFFF,
                 ),
                 contract_3: Account.NONEXISTENT,
-                contract_4: Account.NONEXISTENT,
                 contract_5: Account.NONEXISTENT,
+                contract_7: Account.NONEXISTENT,
                 sender: Account(nonce=1),
-                contract_6: Account(
+                contract_10: Account(
                     storage={1: 0, 0xFFFF: 0xFFFFFFFFFFFFFFFF},
                     nonce=0xFFFFFFFFFFFFFFFF,
                 ),
@@ -256,10 +244,10 @@ def test_create2_high_nonce_delegatecall(
                     nonce=0xFFFFFFFFFFFFFFFF,
                 ),
                 contract_3: Account.NONEXISTENT,
-                contract_4: Account.NONEXISTENT,
                 contract_5: Account.NONEXISTENT,
+                contract_7: Account.NONEXISTENT,
                 sender: Account(nonce=1),
-                contract_6: Account(
+                contract_10: Account(
                     storage={
                         1: 0xD061B08A84EBC70FE797F9BD62F4269EF8274A13,
                         2: 0xD061B08A84EBC70FE797F9BD62F4269EF8274A13,
@@ -289,10 +277,10 @@ def test_create2_high_nonce_delegatecall(
                 ),
                 contract_2: Account(storage={1: 1}, code=Bytes("6001600155")),
                 contract_3: Account.NONEXISTENT,
-                contract_4: Account.NONEXISTENT,
                 contract_5: Account.NONEXISTENT,
+                contract_7: Account.NONEXISTENT,
                 sender: Account(nonce=1),
-                contract_6: Account(
+                contract_10: Account(
                     storage={
                         1: 0x49C7FABE0954923499FD0AFA1F2FBE44B5DA679,
                         0xFFFF: 0xFFFFFFFFFFFFFFFE,
@@ -314,21 +302,177 @@ def test_create2_high_nonce_delegatecall(
                     nonce=0xFFFFFFFFFFFFFFFF,
                 ),
                 contract_3: Account.NONEXISTENT,
-                contract_4: Account.NONEXISTENT,
                 contract_5: Account.NONEXISTENT,
+                contract_7: Account.NONEXISTENT,
                 sender: Account(nonce=1),
-                contract_6: Account(
+                contract_10: Account(
+                    storage={1: 0, 0xFFFF: 0xFFFFFFFFFFFFFFFE},
+                    nonce=0xFFFFFFFFFFFFFFFE,
+                ),
+            },
+        },
+        {
+            "indexes": {"data": [18, 19, 20, 21]},
+            "network": [">=Agharta"],
+            "result": {
+                contract_0: Account(
+                    storage={0xFFFF: 0xFFFFFFFFFFFFFFFE},
+                    nonce=0xFFFFFFFFFFFFFFFE,
+                ),
+                contract_1: Account(
+                    storage={0xFFFF: 0xFFFFFFFFFFFFFFFF},
+                    nonce=0xFFFFFFFFFFFFFFFF,
+                ),
+                contract_4: Account.NONEXISTENT,
+                contract_6: Account.NONEXISTENT,
+                contract_9: Account.NONEXISTENT,
+                sender: Account(nonce=1),
+                contract_10: Account(
+                    storage={1: 0, 2: 0, 0xFFFF: 0xFFFFFFFFFFFFFFFF},
+                    nonce=0xFFFFFFFFFFFFFFFF,
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 22},
+            "network": [">=Agharta"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        2: 0x7BCE6E037B79FD6B55D5CEB57C4AEAA480736C89,
+                        0xFFFF: 0xFFFFFFFFFFFFFFFF,
+                    },
+                    nonce=0xFFFFFFFFFFFFFFFF,
+                ),
+                contract_1: Account(
+                    storage={0xFFFF: 0xFFFFFFFFFFFFFFFF},
+                    nonce=0xFFFFFFFFFFFFFFFF,
+                ),
+                contract_4: Account.NONEXISTENT,
+                contract_6: Account.NONEXISTENT,
+                contract_8: Account(storage={1: 1}, code=Bytes("6001600155")),
+                contract_9: Account.NONEXISTENT,
+                sender: Account(nonce=1),
+                contract_10: Account(
+                    storage={
+                        1: 0x7BCE6E037B79FD6B55D5CEB57C4AEAA480736C89,
+                        0xFFFF: 0xFFFFFFFFFFFFFFFF,
+                    },
+                    nonce=0xFFFFFFFFFFFFFFFF,
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 23},
+            "network": [">=Agharta"],
+            "result": {
+                contract_0: Account(
+                    storage={0xFFFF: 0xFFFFFFFFFFFFFFFE},
+                    nonce=0xFFFFFFFFFFFFFFFE,
+                ),
+                contract_1: Account(
+                    storage={2: 0, 0xFFFF: 0xFFFFFFFFFFFFFFFF},
+                    nonce=0xFFFFFFFFFFFFFFFF,
+                ),
+                contract_4: Account.NONEXISTENT,
+                contract_6: Account.NONEXISTENT,
+                contract_9: Account.NONEXISTENT,
+                sender: Account(nonce=1),
+                contract_10: Account(
+                    storage={1: 0, 0xFFFF: 0xFFFFFFFFFFFFFFFF},
+                    nonce=0xFFFFFFFFFFFFFFFF,
+                ),
+            },
+        },
+        {
+            "indexes": {"data": [12, 13, 14, 15]},
+            "network": [">=Agharta"],
+            "result": {
+                contract_0: Account(
+                    storage={0xFFFF: 0xFFFFFFFFFFFFFFFE},
+                    nonce=0xFFFFFFFFFFFFFFFE,
+                ),
+                contract_1: Account(
+                    storage={0xFFFF: 0xFFFFFFFFFFFFFFFF},
+                    nonce=0xFFFFFFFFFFFFFFFF,
+                ),
+                contract_4: Account.NONEXISTENT,
+                Address(0x592F5D061E7BD8F662D037189F96D0AFF7EA07C2): Account(
+                    storage={1: 1}, code=Bytes("6001600155")
+                ),
+                contract_6: Account.NONEXISTENT,
+                contract_9: Account.NONEXISTENT,
+                sender: Account(nonce=1),
+                contract_10: Account(
+                    storage={
+                        1: 0x592F5D061E7BD8F662D037189F96D0AFF7EA07C2,
+                        2: 0x592F5D061E7BD8F662D037189F96D0AFF7EA07C2,
+                        0xFFFF: 0xFFFFFFFFFFFFFFFF,
+                    },
+                    nonce=0xFFFFFFFFFFFFFFFF,
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 16},
+            "network": [">=Agharta"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        2: 0x7BCE6E037B79FD6B55D5CEB57C4AEAA480736C89,
+                        0xFFFF: 0xFFFFFFFFFFFFFFFF,
+                    },
+                    nonce=0xFFFFFFFFFFFFFFFF,
+                ),
+                contract_1: Account(
+                    storage={0xFFFF: 0xFFFFFFFFFFFFFFFF},
+                    nonce=0xFFFFFFFFFFFFFFFF,
+                ),
+                contract_4: Account.NONEXISTENT,
+                contract_6: Account.NONEXISTENT,
+                contract_8: Account(storage={1: 1}, code=Bytes("6001600155")),
+                contract_9: Account.NONEXISTENT,
+                sender: Account(nonce=1),
+                contract_10: Account(
+                    storage={
+                        1: 0x7BCE6E037B79FD6B55D5CEB57C4AEAA480736C89,
+                        0xFFFF: 0xFFFFFFFFFFFFFFFE,
+                    },
+                    nonce=0xFFFFFFFFFFFFFFFE,
+                ),
+            },
+        },
+        {
+            "indexes": {"data": 17},
+            "network": [">=Agharta"],
+            "result": {
+                contract_0: Account(
+                    storage={0xFFFF: 0xFFFFFFFFFFFFFFFE},
+                    nonce=0xFFFFFFFFFFFFFFFE,
+                ),
+                contract_1: Account(
+                    storage={2: 0, 0xFFFF: 0xFFFFFFFFFFFFFFFF},
+                    nonce=0xFFFFFFFFFFFFFFFF,
+                ),
+                contract_4: Account.NONEXISTENT,
+                contract_6: Account.NONEXISTENT,
+                contract_9: Account.NONEXISTENT,
+                sender: Account(nonce=1),
+                contract_10: Account(
                     storage={1: 0, 0xFFFF: 0xFFFFFFFFFFFFFFFE},
                     nonce=0xFFFFFFFFFFFFFFFE,
                 ),
             },
         },
     ]
-    post, error = resolve_expect_post(expect_entries_, d, 0, 0, fork)
+    try:
+        post, error = resolve_expect_post(expect_entries_, d, 0, 0, fork)
+    except ValueError:
+        pytest.skip("No expectation for this fork and these indexes.")
 
     tx = Transaction(
         sender=sender,
-        to=contract_6,
+        to=contract_10,
         gas_price=0xA,
         data=tx_data[d],
         gas_limit=0x42C1D80,

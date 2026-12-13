@@ -216,33 +216,73 @@ markers = { SpuriousDragon = "DieHard" }
 
 [[suite]]
 source = "tests/spurious_dragon/eip161_state_trie_clearing"
-markers = { SpuriousDragon = "Atlantis" }
-# ConstantinopleFix marks a test that needs EXTCODEHASH (EIP-1052), which
-# no ETC fork has. London marks a test of the EIP-1559 fee credit to the
-# coinbase.
-not_for_etc = ["ConstantinopleFix", "London"]
+markers = { SpuriousDragon = "Atlantis", ConstantinopleFix = "Agharta" }
+# London marks a test of the EIP-1559 fee credit to the coinbase.
+not_for_etc = ["London"]
 
 [[suite]]
 source = "tests/byzantium"
-markers = { Byzantium = "Atlantis" }
-# Constantinople marks the cases with CREATE2 (EIP-1014), which no ETC
-# fork has.
-not_for_etc = ["Constantinople"]
+markers = { Byzantium = "Atlantis", Constantinople = "Agharta" }
+
+[[suite]]
+source = "tests/constantinople"
+markers = { Constantinople = "Agharta", ConstantinopleFix = "Agharta" }
+gates = { Cancun = 6780 }
+# Istanbul marks a test of the return data around CREATE2 that upstream
+# runs from Istanbul.
+not_for_etc = ["Istanbul"]
+
+[[suite.drop_bound]]
+file = "eip1014_create2/test_recreate.py"
+test = "test_recreate"
+valid_before = "EIP6780"
+reason = "Upstream ends the test before EIP-6780, which no ETC fork has."
 
 [[suite]]
 source = "tests/istanbul"
-markers = { Byzantium = "Atlantis" }
+markers = { Byzantium = "Atlantis", ConstantinopleFix = "Agharta" }
 gates = { Istanbul = 152 }
-# ConstantinopleFix marks a test of a DELEGATECALL to the BLAKE2 address
-# that upstream runs from Constantinople. Istanbul marks the tests of
-# BLAKE2 (EIP-152) and CHAINID (EIP-1344), which no ETC fork has.
-not_for_etc = ["ConstantinopleFix", "Istanbul"]
+# Istanbul marks the tests of BLAKE2 (EIP-152) and CHAINID (EIP-1344),
+# which no ETC fork has.
+not_for_etc = ["Istanbul"]
 
 [[suite]]
 # A transaction of a type the fork does not have is invalid, and one with
 # another chain identifier is invalid from EIP-155 on.
 source = "tests/london/eip1559_fee_market_change"
 markers = { SpuriousDragon = "DieHard" }
+
+[[suite]]
+source = "tests/paris/security"
+markers = { Constantinople = "Agharta" }
+
+[[suite]]
+# The shape of the state, storage and transaction tries. The tests apply
+# from Osaka upstream because they were written for it, and need no change
+# of Osaka: the deletion tests need CREATE2 (EIP-1014), which ETC has from
+# Agharta.
+source = "tests/mpt"
+markers = { Osaka = "Agharta" }
+
+[[suite.skip]]
+file = "test_account_trie_structure.py"
+test = "test_resurrection_via_withdrawal"
+reason = "Withdrawals (EIP-4895), which no ETC fork has."
+
+[[suite.skip]]
+file = "test_withdrawals_trie_structure.py"
+test = "test_withdrawal_leaf_embedding_boundary"
+reason = "Withdrawals (EIP-4895), which no ETC fork has."
+
+[[suite.skip]]
+file = "test_withdrawals_trie_structure.py"
+test = "test_single_small_withdrawal_root_is_hashed"
+reason = "Withdrawals (EIP-4895), which no ETC fork has."
+
+[[suite.skip]]
+file = "test_withdrawals_trie_structure.py"
+test = "test_withdrawal_branch_mixes_embedded_and_hashed"
+reason = "Withdrawals (EIP-4895), which no ETC fork has."
 
 [[suite]]
 # The ported static tests apply from Cancun upstream. Each file applies from
