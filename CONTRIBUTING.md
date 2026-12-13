@@ -149,7 +149,7 @@ Coverage of the ETC fork packages comes from three runs: the fill, the unit test
 export ETC_COVERAGE_PACKAGES=$(for d in recipes/*/; do basename "$d"; done | sed 's/^/ethereum.forks./' | paste -sd, -)
 export COVERAGE_RCFILE=$PWD/.coveragerc COVERAGE_FILE=$PWD/.coverage
 START=COVERAGE_PROCESS_START=$PWD/.coveragerc
-env $START tools/etc.py fill --copy --from Frontier --until Atlantis \
+env $START tools/etc.py fill --copy --from Frontier --until Agharta \
     tests/etc_upstream $(ls -d tests/*/ | grep -v etc_spec) \
     --output $PWD/fixtures -n 8
 tools/etc.py ommers --copy --output $PWD/fixtures
@@ -166,6 +166,7 @@ Some lines cannot run in any fixture or unit test, and are left as they are, as 
 - Code of later rules carried by the template: the transient storage functions and `get_storage_original` in every fork, and the EIP-161 account functions before Atlantis.
 - Checks that an earlier check makes unreachable, such as the ommer checks that a valid ommer header always passes, the call depth check of `process_message`, the length checks of the alt_bn128 point decoders, and the subgroup check of G1 points.
 - Assertions on states the protocol never reaches, and `encode_account`, which nothing calls.
+- From Agharta on, rules that need an empty account, which only blocks before Atlantis can create: the deletion of an empty coinbase and the RIPEMD160 exemption through a failed caller. The tests of these rules run at the activation of Atlantis.
 
 ## Change a fork package
 

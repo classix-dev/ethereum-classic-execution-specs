@@ -13,6 +13,7 @@ defined here, with the name the `ethereum/tests` fixtures gave it.
 
 from ..transition_base_fork import TransitionBaseClass, transition_fork
 from .etc_forks import (
+    Agharta,
     Atlantis,
     DefuseDifficultyBomb,
     DieHard,
@@ -28,6 +29,7 @@ __all__ = [
     "DieHardToGothamAt5",
     "GothamToDefuseDifficultyBombAt5",
     "DefuseDifficultyBombToAtlantisAt5",
+    "AtlantisToAghartaAt5",
 ]
 
 
@@ -69,5 +71,12 @@ class GothamToDefuseDifficultyBombAt5(TransitionBaseClass):
 @transition_fork(to_fork=Atlantis, from_fork=DefuseDifficultyBomb, at_block=5)
 class DefuseDifficultyBombToAtlantisAt5(TransitionBaseClass):
     """Defuse Difficulty Bomb to Atlantis transition at block 5."""
+
+    pass
+
+
+@transition_fork(to_fork=Agharta, from_fork=Atlantis, at_block=5)
+class AtlantisToAghartaAt5(TransitionBaseClass):
+    """Atlantis to Agharta transition at block 5."""
 
     pass

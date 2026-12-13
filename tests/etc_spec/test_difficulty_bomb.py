@@ -17,6 +17,7 @@ PARENT_DIFFICULTY = 10**15
 DEFUSE_AND_LATER = [
     "defuse_difficulty_bomb",
     "atlantis",
+    "agharta",
 ]
 """Forks without a difficulty bomb."""
 

@@ -10,7 +10,8 @@ account as it was. Accounts of this shape exist on Ethereum Classic.
 The upstream tests of this rule, in `tests/frontier/create/
 test_create_collision.py`, are skipped upstream, where they wait on
 EIP-8253, which no Ethereum Classic fork has. These tests cover the rule
-for every Ethereum Classic fork, with `CREATE` from Gas Reprice.
+for every Ethereum Classic fork, with `CREATE` from Gas Reprice and
+`CREATE2` from Agharta.
 """
 
 from typing import Tuple
@@ -123,11 +124,11 @@ def test_create_opcode_storage_only_target(
     balance: int,
 ) -> None:
     """
-    `CREATE` at a storage-only account clears its storage and deploys, and
-    returns the address. A failed initcode leaves the account unchanged,
-    and the instruction returns zero. A failed initcode uses the gas it was
-    given, and the creator keeps 1/64 of its gas (EIP-150), which the gas
-    limit makes enough for the writes that follow.
+    `CREATE` and `CREATE2` at a storage-only account clear its storage and
+    deploy, and return the address. A failed initcode leaves the account
+    unchanged, and the instruction returns zero. A failed initcode uses
+    the gas it was given, and the creator keeps 1/64 of its gas (EIP-150),
+    which the gas limit makes enough for the writes that follow.
     """
     initcode, target_post = target_case(outcome, fork, balance)
     assert len(initcode) <= 32

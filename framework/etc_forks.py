@@ -23,6 +23,7 @@ __all__ = [
     "Gotham",
     "DefuseDifficultyBomb",
     "Atlantis",
+    "Agharta",
 ]
 
 
@@ -76,6 +77,16 @@ class Atlantis(
 
     It has the Byzantium changes except EIP-649, so the block reward stays
     at 5 ETC. EIP-100 and EIP-658 have no class in the framework.
+    """
+
+    pass
+
+
+class Agharta(eips.EIP1052, eips.EIP1014, eips.EIP145, Atlantis):
+    """
+    Agharta fork (ECIP-1056), block 9,573,000.
+
+    It has the Constantinople changes as in Petersburg, except EIP-1234.
     """
 
     pass

@@ -61,7 +61,7 @@ def test_revert_in_create_in_init_tx(
 ) -> None:
     """
     A contract creation transaction at a storage-only account, whose
-    initcode runs a reverting `CREATE`.
+    initcode runs a reverting `CREATE` or `CREATE2`.
     """
     initcode = outer_initcode(create_opcode)
     tx = Transaction(sender=pre.fund_eoa(), to=None, data=initcode)
@@ -85,8 +85,8 @@ def test_revert_in_create_in_init_opcode(
     state_test: StateTestFiller, pre: Alloc, create_opcode: Op
 ) -> None:
     """
-    `CREATE` at a storage-only account, whose initcode runs a reverting
-    `CREATE`.
+    `CREATE` or `CREATE2` at a storage-only account, whose initcode runs a
+    reverting creation with the same instruction.
     """
     initcode = outer_initcode(create_opcode)
     initcode_bytes = bytes(initcode)
