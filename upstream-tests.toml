@@ -213,6 +213,16 @@ gates = { SpuriousDragon = 161, Berlin = 2929, Cancun = 6780 }
 not_for_etc = ["Berlin", "Cancun"]
 
 [[suite]]
+source = "tests/spurious_dragon/eip155_simple_replay_attack_protection"
+markers = { SpuriousDragon = "DieHard" }
+
+[[suite]]
+# A transaction of a type the fork does not have is invalid, and one with
+# another chain identifier is invalid from EIP-155 on.
+source = "tests/london/eip1559_fee_market_change"
+markers = { SpuriousDragon = "DieHard" }
+
+[[suite]]
 # The ported static tests apply from Cancun upstream. Each file applies from
 # the Ethereum Classic fork listed in upstream/ported_static.toml. The
 # expectations module makes Ethereum Classic forks take the expected

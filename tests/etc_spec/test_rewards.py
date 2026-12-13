@@ -41,7 +41,7 @@ def rewards(
     }
 
 
-@pytest.mark.parametrize("package", ["gas_reprice"])
+@pytest.mark.parametrize("package", ["gas_reprice", "die_hard"])
 def test_rewards_of_frontier(package: str) -> None:
     """
     Rewards do not depend on the block number. They are those of Frontier:

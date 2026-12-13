@@ -149,7 +149,7 @@ Coverage of the ETC fork packages comes from three runs: the fill, the unit test
 export ETC_COVERAGE_PACKAGES=$(for d in recipes/*/; do basename "$d"; done | sed 's/^/ethereum.forks./' | paste -sd, -)
 export COVERAGE_RCFILE=$PWD/.coveragerc COVERAGE_FILE=$PWD/.coverage
 START=COVERAGE_PROCESS_START=$PWD/.coveragerc
-env $START tools/etc.py fill --copy --from Frontier --until GasReprice \
+env $START tools/etc.py fill --copy --from Frontier --until DieHard \
     tests/etc_upstream $(ls -d tests/*/ | grep -v etc_spec) \
     --output $PWD/fixtures -n 8
 tools/etc.py ommers --copy --output $PWD/fixtures

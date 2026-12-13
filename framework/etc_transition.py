@@ -13,6 +13,7 @@ defined here, with the name the `ethereum/tests` fixtures gave it.
 
 from ..transition_base_fork import TransitionBaseClass, transition_fork
 from .etc_forks import (
+    DieHard,
     GasReprice,
 )
 from .forks import Frontier, Homestead
@@ -20,6 +21,7 @@ from .forks import Frontier, Homestead
 __all__ = [
     "FrontierToHomesteadAt5",
     "HomesteadToGasRepriceAt5",
+    "GasRepriceToDieHardAt5",
 ]
 
 
@@ -33,5 +35,12 @@ class FrontierToHomesteadAt5(TransitionBaseClass):
 @transition_fork(to_fork=GasReprice, from_fork=Homestead, at_block=5)
 class HomesteadToGasRepriceAt5(TransitionBaseClass):
     """Homestead to Gas Reprice transition at block 5."""
+
+    pass
+
+
+@transition_fork(to_fork=DieHard, from_fork=GasReprice, at_block=5)
+class GasRepriceToDieHardAt5(TransitionBaseClass):
+    """Gas Reprice to Die Hard transition at block 5."""
 
     pass
