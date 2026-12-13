@@ -1,0 +1,58 @@
+# Mystique (ECIP-1104): London without the fee market, on the rules of
+# Ethereum Classic.
+#
+# The format is described in recipes/README.md, and
+# `python3 -m eels_align explain` prints this file as sentences.
+
+package = "mystique"
+base = "london"
+after = "magneto"
+
+# Applied in this order. Changes that take whole files come first.
+changes = [
+    "EIP-1559",
+    "EIP-3198",
+    "ECIP-1099",
+    "ECIP-1017",
+    "ECIP-1041",
+    "EIP-649",
+    "EIP-161",
+    "EIP-3529",
+]
+
+[change.EIP-1559]
+title = "No fee market"
+reason = """
+Not adopted: there is no base fee and no fee market transaction. Blocks,
+transactions and their processing are those of Berlin.
+"""
+
+[[change.EIP-1559.steps]]
+from = "berlin"
+files = [
+    "fork.py",
+    "blocks.py",
+    "transactions.py",
+    "exceptions.py",
+    "vm/__init__.py",
+    "vm/instructions/environment.py",
+]
+
+[change.EIP-3198]
+title = "No BASEFEE instruction"
+reason = "Not adopted: there is no base fee to read."
+steps = [
+    { remove-opcode = "BASEFEE" },
+]
+
+[change.EIP-3529]
+title = "Reduction in refunds"
+reason = """
+Adopted in Mystique. The gas costs and instructions come with the base. The
+cap on the refund is in `process_transaction`, which EELS changed in London
+together with the fee market, so only the statement that caps the refund is
+taken.
+"""
+steps = [
+    { take = ["process_transaction/tx_gas_refund"], from = "london", in = "fork.py" },
+]

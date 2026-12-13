@@ -16,6 +16,11 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -29,7 +34,7 @@ REFERENCE_SPEC_VERSION = "N/A"
 @pytest.mark.valid_from("Magneto")
 @pytest.mark.pre_alloc_mutable
 def test_undefined_opcode_first_byte(
-    state_test: StateTestFiller, pre: Alloc
+    state_test: StateTestFiller, pre: Alloc, fork: Fork
 ) -> None:
     """Test undefinedOpcodeFirstByte."""
     contract_0 = Address(0xB94F5374FCE5EDBC8E2A8697C15331677E6EBF0B)
@@ -820,71 +825,145 @@ def test_undefined_opcode_first_byte(
         code=Bytes("ff")
     )
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Magneto<Mystique"],
+            "result": {
+                sender: Account(nonce=1),
+                contract_0: Account(
+                    storage={
+                        0: 1,
+                        0x30: 1,
+                        0x32: 1,
+                        0x33: 1,
+                        0x34: 1,
+                        0x36: 1,
+                        0x38: 1,
+                        0x3A: 1,
+                        0x3D: 1,
+                        0x41: 1,
+                        0x42: 1,
+                        0x43: 1,
+                        0x44: 1,
+                        0x45: 1,
+                        0x46: 1,
+                        0x47: 1,
+                        0x58: 1,
+                        0x59: 1,
+                        0x5A: 1,
+                        0x5B: 1,
+                        0x60: 1,
+                        0x61: 1,
+                        0x62: 1,
+                        0x63: 1,
+                        0x64: 1,
+                        0x65: 1,
+                        0x66: 1,
+                        0x67: 1,
+                        0x68: 1,
+                        0x69: 1,
+                        0x6A: 1,
+                        0x6B: 1,
+                        0x6C: 1,
+                        0x6D: 1,
+                        0x6E: 1,
+                        0x6F: 1,
+                        0x70: 1,
+                        0x71: 1,
+                        0x72: 1,
+                        0x73: 1,
+                        0x74: 1,
+                        0x75: 1,
+                        0x76: 1,
+                        0x77: 1,
+                        0x78: 1,
+                        0x79: 1,
+                        0x7A: 1,
+                        0x7B: 1,
+                        0x7C: 1,
+                        0x7D: 1,
+                        0x7E: 1,
+                        0x7F: 1,
+                        0x100: 1,
+                    }
+                ),
+            },
+        },
+        {
+            "indexes": {},
+            "network": [">=Mystique"],
+            "result": {
+                sender: Account(nonce=1),
+                contract_0: Account(
+                    storage={
+                        0: 1,
+                        0x30: 1,
+                        0x32: 1,
+                        0x33: 1,
+                        0x34: 1,
+                        0x36: 1,
+                        0x38: 1,
+                        0x3A: 1,
+                        0x3D: 1,
+                        0x41: 1,
+                        0x42: 1,
+                        0x43: 1,
+                        0x44: 1,
+                        0x45: 1,
+                        0x46: 1,
+                        0x47: 1,
+                        0x48: 0,
+                        0x58: 1,
+                        0x59: 1,
+                        0x5A: 1,
+                        0x5B: 1,
+                        0x60: 1,
+                        0x61: 1,
+                        0x62: 1,
+                        0x63: 1,
+                        0x64: 1,
+                        0x65: 1,
+                        0x66: 1,
+                        0x67: 1,
+                        0x68: 1,
+                        0x69: 1,
+                        0x6A: 1,
+                        0x6B: 1,
+                        0x6C: 1,
+                        0x6D: 1,
+                        0x6E: 1,
+                        0x6F: 1,
+                        0x70: 1,
+                        0x71: 1,
+                        0x72: 1,
+                        0x73: 1,
+                        0x74: 1,
+                        0x75: 1,
+                        0x76: 1,
+                        0x77: 1,
+                        0x78: 1,
+                        0x79: 1,
+                        0x7A: 1,
+                        0x7B: 1,
+                        0x7C: 1,
+                        0x7D: 1,
+                        0x7E: 1,
+                        0x7F: 1,
+                        0x100: 1,
+                    }
+                ),
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_0,
         gas_price=0xA,
         gas_limit=0x42C1D80,
+        error=error,
     )
-    post = {
-        sender: Account(nonce=1),
-        contract_0: Account(
-            storage={
-                0: 1,
-                0x30: 1,
-                0x32: 1,
-                0x33: 1,
-                0x34: 1,
-                0x36: 1,
-                0x38: 1,
-                0x3A: 1,
-                0x3D: 1,
-                0x41: 1,
-                0x42: 1,
-                0x43: 1,
-                0x44: 1,
-                0x45: 1,
-                0x46: 1,
-                0x47: 1,
-                0x58: 1,
-                0x59: 1,
-                0x5A: 1,
-                0x5B: 1,
-                0x60: 1,
-                0x61: 1,
-                0x62: 1,
-                0x63: 1,
-                0x64: 1,
-                0x65: 1,
-                0x66: 1,
-                0x67: 1,
-                0x68: 1,
-                0x69: 1,
-                0x6A: 1,
-                0x6B: 1,
-                0x6C: 1,
-                0x6D: 1,
-                0x6E: 1,
-                0x6F: 1,
-                0x70: 1,
-                0x71: 1,
-                0x72: 1,
-                0x73: 1,
-                0x74: 1,
-                0x75: 1,
-                0x76: 1,
-                0x77: 1,
-                0x78: 1,
-                0x79: 1,
-                0x7A: 1,
-                0x7B: 1,
-                0x7C: 1,
-                0x7D: 1,
-                0x7E: 1,
-                0x7F: 1,
-                0x100: 1,
-            }
-        ),
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

@@ -99,7 +99,7 @@
 source = "tests/frontier"
 markers = { SpuriousDragon = "Atlantis", Byzantium = "Atlantis", Berlin = "Magneto" }
 # London stands for EIP-3541 in test_create_one_byte, which has no class in
-# the framework and activated together with EIP-3529 in London.
+# the framework and activated together with EIP-3529 on both chains.
 gates = { TangerineWhistle = 150, SpuriousDragon = 161, Byzantium = 214, Berlin = 2929, London = 3529 }
 # London marks the EIP-1559 transaction type and a variant of the call gas
 # test that only adds block access lists; ETC has neither. Prague and Osaka
@@ -238,11 +238,10 @@ gates = { Istanbul = 152 }
 
 [[suite]]
 source = "tests/berlin"
-markers = { Berlin = "Magneto" }
 # The precompile warming test runs at the transition to Paris and later
-# transitions, where both forks have EIP-2929. No transition between ETC
-# forks has that.
-not_for_etc = ["Paris"]
+# transitions, where both forks have EIP-2929. The first such ETC
+# transition is the one to Mystique.
+markers = { Berlin = "Magneto", Paris = "Mystique" }
 
 [[suite]]
 source = "tests/shanghai/eip3651_warm_coinbase"
@@ -259,6 +258,26 @@ not_for_etc = ["Shanghai"]
 # another chain identifier is invalid from EIP-155 on.
 source = "tests/london/eip1559_fee_market_change"
 markers = { SpuriousDragon = "DieHard" }
+
+[[suite]]
+# SELFDESTRUCT before EIP-6780. For the Ethereum Classic forks that do not
+# have EIP-6780, these tests check the original SELFDESTRUCT behaviour: the
+# account is deleted, which is the rule those forks have. They are the
+# tests that upstream runs from Paris, with the expectations written for
+# the forks before Cancun. Paris added nothing these tests depend on.
+source = "tests/cancun/eip6780_selfdestruct"
+markers = { Paris = "Mystique" }
+gates = { Cancun = 6780 }
+# Shanghai marks the tests that use PUSH0 (EIP-3855), and Cancun the tests
+# of SELFDESTRUCT under EIP-6780; no ETC fork has them.
+not_for_etc = ["Shanghai", "Cancun"]
+
+[[suite.variable_gate]]
+# The `eip_enabled` fixture compares with Cancun through a module constant.
+file = "test_selfdestruct.py"
+in = "eip_enabled"
+variable = "SELFDESTRUCT_DISABLE_FORK"
+eips = { Cancun = 6780 }
 
 [[suite]]
 source = "tests/paris/security"

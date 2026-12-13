@@ -352,7 +352,7 @@ def test_bad_opcodes(
         },
         {
             "indexes": {"data": 23, "gas": 0, "value": 0},
-            "network": [">=Phoenix<Magneto"],
+            "network": [">=Phoenix<Magneto", ">=Mystique"],
             "result": {
                 contract_0: Account.NONEXISTENT,
             },
