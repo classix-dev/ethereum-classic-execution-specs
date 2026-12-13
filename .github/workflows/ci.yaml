@@ -62,8 +62,8 @@ jobs:
       - name: Lint and format
         working-directory: .eels
         run: |
-          uv run ruff check ../eels_align ../framework ../tools ../tests ../upstream
-          uv run ruff format --check ../eels_align ../framework ../tools ../tests ../upstream
+          uv run ruff check ../eels_align ../recipes ../framework ../tools ../tests ../upstream
+          uv run ruff format --check ../eels_align ../recipes ../framework ../tools ../tests ../upstream
       # The fork packages are built by the assembly, from the recipes and
       # the modules of etc/, so they are checked in the checkout. Each
       # directory of recipes/ is one package.

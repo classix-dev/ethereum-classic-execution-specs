@@ -1,0 +1,8 @@
+# Gas Reprice (ECIP-1015): Tangerine Whistle, unchanged.
+#
+# The format is described in recipes/README.md, and
+# `python3 -m eels_align explain` prints this file as sentences.
+
+package = "gas_reprice"
+base = "tangerine_whistle"
+after = "homestead"

@@ -137,6 +137,10 @@ Some rules apply only at block numbers no fixture reaches. Test them by calling 
 tools/etc.py run uv run pytest tests/etc_spec
 ```
 
+The fixtures are filled without proof of work, so the proof of work is tested here too, as are the ommer rules, which the ommer fixtures also check.
+
+The checks of the proof of work generate Ethash caches and are marked `slow`. Select them with `-m slow`, or leave them out with `-m "not slow"`.
+
 ## Measure coverage
 
 Coverage of the ETC fork packages comes from three runs: the fill, the unit tests, and the import of the blocks of the fixtures, the ommer fixtures included, by the block validator (which runs the block validation that the fill does not). A command run with `COVERAGE_PROCESS_START` measures every Python process it starts, from its start, with the options of `.coveragerc`, which also says why pytest-cov is not used. In bash:
@@ -145,7 +149,7 @@ Coverage of the ETC fork packages comes from three runs: the fill, the unit test
 export ETC_COVERAGE_PACKAGES=$(for d in recipes/*/; do basename "$d"; done | sed 's/^/ethereum.forks./' | paste -sd, -)
 export COVERAGE_RCFILE=$PWD/.coveragerc COVERAGE_FILE=$PWD/.coverage
 START=COVERAGE_PROCESS_START=$PWD/.coveragerc
-env $START tools/etc.py fill --copy --from Frontier --until Homestead \
+env $START tools/etc.py fill --copy --from Frontier --until GasReprice \
     tests/etc_upstream $(ls -d tests/*/ | grep -v etc_spec) \
     --output $PWD/fixtures -n 8
 tools/etc.py ommers --copy --output $PWD/fixtures
@@ -156,6 +160,12 @@ tools/etc.py run --copy uv run coverage report
 ```
 
 The last command prints the coverage of every ETC fork package.
+
+Some lines cannot run in any fixture or unit test, and are left as they are, as in the EELS fork the packages come from:
+
+- Code of later rules carried by the template: the transient storage functions, the EIP-161 account functions and `get_storage_original`, in every fork.
+- Checks that an earlier check makes unreachable, such as the ommer checks that a valid ommer header always passes, the call depth check of `process_message`.
+- Assertions on states the protocol never reaches, and `encode_account`, which nothing calls.
 
 ## Change a fork package
 

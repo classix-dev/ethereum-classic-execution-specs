@@ -8,6 +8,10 @@ The fixtures of this repository are filled with the specification as the oracle:
 
 | File | Rule |
 | --- | --- |
+| `test_rewards.py` | Block and ommer rewards. |
+| `test_difficulty_bomb.py` | The difficulty bomb. |
+| `test_ommers.py` | Ommer validation, which the ommer fixtures (`tests/eth_frontier/ommers/`) also check through whole blocks. |
+| `test_proof_of_work.py` | The proof of work check of every fork. |
 | `test_fork_documentation.py` | The documentation of each fork agrees with its definitions. |
 
 ## What they do not check

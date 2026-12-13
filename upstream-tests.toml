@@ -205,6 +205,14 @@ source = "tests/homestead"
 not_for_etc = ["Byzantium", "Cancun"]
 
 [[suite]]
+source = "tests/tangerine_whistle"
+markers = { TangerineWhistle = "GasReprice" }
+gates = { SpuriousDragon = 161, Berlin = 2929, Cancun = 6780 }
+# Berlin marks the cases with a warm beneficiary (EIP-2929), which no ETC
+# fork has.
+not_for_etc = ["Berlin", "Cancun"]
+
+[[suite]]
 # The ported static tests apply from Cancun upstream. Each file applies from
 # the Ethereum Classic fork listed in upstream/ported_static.toml. The
 # expectations module makes Ethereum Classic forks take the expected
@@ -214,6 +222,9 @@ source = "tests/ported_static"
 lowered = "upstream/ported_static.toml"
 files = { "conftest.py" = "upstream/ported_static/conftest.py", "expectations.py" = "upstream/ported_static/expectations.py" }
 redirect = { "tests.ported_static.post_state_resolution" = "expectations.py" }
+# `fork < Cancun` stands for SELFDESTRUCT before EIP-6780, in the call
+# chain tests of stCallCodes.
+gates = { Cancun = 6780 }
 # Branches for Amsterdam, which no Ethereum Classic fork has.
 not_for_etc = ["Amsterdam"]
 
