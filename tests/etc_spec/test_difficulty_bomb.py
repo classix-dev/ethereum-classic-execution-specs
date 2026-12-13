@@ -1,8 +1,7 @@
 """
-Difficulty bomb of the Ethereum Classic forks.
+Difficulty bomb of the Ethereum Classic forks: ECIP-1010 pauses it.
 
-The bomb adds `2**(block_number // 100_000 - 2)` to the difficulty from
-block 200,000 on, as in Homestead.
+The expected bomb values are those listed in ECIP-1010.
 """
 
 from importlib import import_module
@@ -70,12 +69,34 @@ def bomb(package: str, block_number: int) -> int:
         (4_000_000, 2**38),
     ],
 )
-def test_bomb_of_homestead(block_number: int, expected: int) -> None:
-    """Gas Reprice has the bomb of Homestead."""
+def test_bomb_before_pause(block_number: int, expected: int) -> None:
+    """Gas Reprice has the bomb of Homestead (ECIP-1010, current formula)."""
     assert bomb("gas_reprice", block_number) == expected
 
 
-@pytest.mark.parametrize("package", ["gas_reprice"])
+@pytest.mark.parametrize("package", ["die_hard"])
+@pytest.mark.parametrize(
+    "block_number,expected",
+    [
+        (2_500_000, 2**23),
+        (2_999_999, 2**27),
+        (3_000_000, 2**28),
+        (4_000_000, 2**28),
+        (4_999_999, 2**28),
+        (5_000_000, 2**28),
+        (5_200_000, 2**30),
+        (6_000_000, 2**38),
+    ],
+)
+def test_bomb_paused(package: str, block_number: int, expected: int) -> None:
+    """
+    Die Hard pauses the bomb between blocks 3,000,000 and 5,000,000 and
+    delays it by 20 periods afterwards.
+    """
+    assert bomb(package, block_number) == expected
+
+
+@pytest.mark.parametrize("package", ["gas_reprice", "die_hard"])
 @pytest.mark.parametrize("seconds,steps", [(9, 1), (10, 0), (19, 0), (20, -1)])
 def test_difficulty_adjustment(package: str, seconds: int, steps: int) -> None:
     """

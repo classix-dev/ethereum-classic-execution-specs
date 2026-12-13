@@ -18,10 +18,17 @@ from .forks import Homestead
 
 __all__ = [
     "GasReprice",
+    "DieHard",
 ]
 
 
 class GasReprice(eips.EIP150, Homestead):
     """Gas Reprice fork (ECIP-1015), block 2,500,000."""
+
+    pass
+
+
+class DieHard(eips.EIP160, eips.EIP155, GasReprice):
+    """Die Hard fork (ECIP-1010), block 3,000,000."""
 
     pass

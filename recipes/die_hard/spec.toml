@@ -1,0 +1,47 @@
+# Die Hard (ECIP-1010): Gas Reprice with replay protection, the EXP
+# cost increase and the pause of the difficulty bomb.
+#
+# The format is described in recipes/README.md, and
+# `python3 -m eels_align explain` prints this file as sentences.
+
+package = "die_hard"
+base = "tangerine_whistle"
+after = "gas_reprice"
+
+# Applied in this order. Changes that take whole files come first.
+changes = [
+    "EIP-155",
+    "EIP-160",
+    "ECIP-1010",
+]
+
+[change.EIP-155]
+title = "Replay protection"
+reason = """
+Adopted in Die Hard, before the rest of Spurious Dragon, with chain
+identifier 61: the transactions of Spurious Dragon, and the check of the
+chain identifier that it added to `check_transaction`.
+"""
+steps = [
+    { files = ["transactions.py", "exceptions.py"], from = "spurious_dragon" },
+    { adopt = "check_transaction", between = ["tangerine_whistle", "spurious_dragon"], in = "fork.py" },
+]
+
+[change.EIP-160]
+title = "EXP cost increase"
+reason = "Adopted in Die Hard, before the rest of Spurious Dragon."
+steps = [
+    { take = ["GasCosts.OPCODE_EXP_PER_BYTE"], from = "spurious_dragon", in = "vm/gas.py" },
+]
+
+[change.ECIP-1010]
+title = "Difficulty bomb pause"
+reason = """
+Ethereum Classic paused the growth of the difficulty bomb between blocks
+3,000,000 and 5,000,000, and delayed it by that length afterwards. The
+number of bomb periods comes from a module of this repository.
+"""
+steps = [
+    { add = "ecip1010.py", own = "etc/ecip1010.py" },
+    { compute = "calculate_block_difficulty/num_bomb_periods", with = "bomb_periods", module = ".ecip1010", in = "fork.py" },
+]
