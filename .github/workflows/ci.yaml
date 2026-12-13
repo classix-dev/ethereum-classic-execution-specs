@@ -1,0 +1,494 @@
+name: CI
+
+# Every push to main, pull request and manual run, and every tag starting
+# with "tests@v": static checks, the unit tests, the ommer fixtures with
+# their validation, and the difficulty fixtures with a check that a second
+# run writes the same files.
+# A pull request that changes the EELS commit of eels.toml: also the report
+# of `eels_align drift` between the two commits, in the summary of the run.
+# A push to main, a tag starting with "tests@v", or a manual run: also
+# the fill, in shards that run in parallel, block validation and
+# coverage, with the fixtures uploaded as a workflow artifact. A tag also
+# attaches a fixtures tarball and its checksum to the draft release of
+# the tag; the files of a published release are never replaced.
+
+on:
+  push:
+    branches: [main]
+    tags: ["tests@v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A run of each event and ref of its own. A newer run of a pull request
+# cancels the older one; a push to main, a tag and a manual run always
+# finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      # No em dash, Markdown paragraphs on one line, internal links that
+      # resolve (see CONTRIBUTING.md).
+      - name: Conventions
+        run: python3 tools/check_conventions.py
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.4"
+          python-version: "3.14"
+          # The Python packages are those of the EELS checkout, whose
+          # commit eels.toml pins, so the cache follows that file.
+          cache-dependency-glob: eels.toml
+      # Every failing step of the assembly is reported, not only the first.
+      # With --strict, a fork package that differs from its lock in
+      # documentation or comments alone fails too, so a pull request brings
+      # every lock up to date.
+      - name: Assemble the EELS checkout
+        run: tools/etc.py assemble --copy --keep-going --strict
+      - name: Lint and format
+        working-directory: .eels
+        run: |
+          uv run ruff check ../eels_align ../framework ../tools ../tests ../upstream
+          uv run ruff format --check ../eels_align ../framework ../tools ../tests ../upstream
+      # The fork packages are built by the assembly, from the recipes and
+      # the modules of etc/, so they are checked in the checkout. Each
+      # directory of recipes/ is one package.
+      - name: Type check the built fork packages
+        working-directory: .eels
+        run: |
+          shopt -s nullglob
+          packages=()
+          for recipe in ../recipes/*/spec.toml; do
+            package=$(basename "$(dirname "$recipe")")
+            packages+=("src/ethereum/forks/$package")
+          done
+          if [ ${#packages[@]} -gt 0 ]; then
+            uv run mypy "${packages[@]}"
+          fi
+      - name: Type check the alignment library and tools
+        working-directory: .eels
+        run: uv run mypy ../eels_align ../tools
+      - name: Test the alignment library
+        working-directory: .eels
+        run: PYTHONPATH=.. uv run pytest -c /dev/null -p no:cacheprovider ../eels_align/tests
+      - name: Test the tools
+        working-directory: .eels
+        run: PYTHONPATH=../tools uv run pytest -c /dev/null -p no:cacheprovider ../tools/tests
+      # The fork packages and the test directories share names, so mypy
+      # checks them in separate runs. The ommer tests import the generator
+      # as `tools.ommers`.
+      - name: Type check tests
+        working-directory: .eels
+        run: MYPYPATH=.. uv run mypy --explicit-package-bases ../tests/*/
+      - name: Unit tests
+        run: tools/etc.py run --copy uv run pytest tests/etc_spec -n auto
+      # The ommer fixtures are written outside `fill` (see tools/ommers/),
+      # for every fork, and imported with the specification.
+      - name: Ommer fixtures
+        run: |
+          tools/etc.py ommers --copy --output "$RUNNER_TEMP/ommers"
+          tools/etc.py validate --copy "$RUNNER_TEMP/ommers" -n auto
+      # The difficulty fixtures are written outside `fill` (see
+      # tools/difficulty/). The second run checks the files of the first.
+      - name: Difficulty fixtures
+        run: |
+          tools/etc.py difficulty --copy --output "$RUNNER_TEMP/difficulty"
+          tools/etc.py difficulty --copy --output "$RUNNER_TEMP/difficulty" --check
+      - name: Type check the framework files in place
+        working-directory: .eels
+        run: >
+          uv run mypy
+          packages/testing/src/execution_testing/forks/forks/etc_forks.py
+          packages/testing/src/execution_testing/forks/forks/etc_transition.py
+          tests/etc_json_loader.py
+          tests/etc_upstream/ported_static/conftest.py
+          tests/etc_upstream/ported_static/expectations.py
+
+  # The report of `eels_align drift` from the EELS commit of the base
+  # branch to that of the pull request, written into the summary of the
+  # run. It is informational: a difference that the locks do not record
+  # already fails the assembly of the static job.
+  drift:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Compare the EELS commit with the base branch
+        id: commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          commit() { sed -n 's/^commit = "\(.*\)"$/\1/p'; }
+          git fetch -q --depth 1 origin "$BASE_SHA"
+          if git diff --quiet FETCH_HEAD HEAD -- eels.toml; then
+            echo "eels.toml is unchanged"
+            exit 0
+          fi
+          old=$(git show FETCH_HEAD:eels.toml | commit)
+          new=$(commit < eels.toml)
+          if [ "$old" = "$new" ]; then
+            echo "eels.toml changes, but not its EELS commit"
+            exit 0
+          fi
+          echo "old=$old" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+      - if: steps.commits.outputs.new != ''
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.4"
+          python-version: "3.14"
+          cache-dependency-glob: eels.toml
+      # The history of both commits is fetched without file contents, which
+      # `git log` does not read; each checkout fetches the files of its
+      # commit.
+      - name: Report the drift in the summary
+        if: steps.commits.outputs.new != ''
+        env:
+          OLD: ${{ steps.commits.outputs.old }}
+          NEW: ${{ steps.commits.outputs.new }}
+        run: |
+          shopt -s nullglob
+          repository=$(sed -n 's/^repository = "\(.*\)"$/\1/p' eels.toml)
+          history="$RUNNER_TEMP/eels-history"
+          git init -q "$history"
+          git -C "$history" remote add origin "$repository"
+          git -C "$history" fetch -q --filter=blob:none origin "$OLD" "$NEW"
+          git -C "$history" worktree add -q --detach "$RUNNER_TEMP/eels-old" "$OLD"
+          git -C "$history" worktree add -q --detach "$RUNNER_TEMP/eels-new" "$NEW"
+          tools/etc.py fetch
+          recipes=(recipes/*/spec.toml)
+          report="$RUNNER_TEMP/drift.txt"
+          status=0
+          if [ ${#recipes[@]} -eq 0 ]; then
+            echo "No recipe." > "$report"
+          else
+            (
+              cd .eels
+              PYTHONPATH=.. uv run --quiet python -m eels_align drift \
+                "${recipes[@]/#/../}" \
+                --old "$RUNNER_TEMP/eels-old" --new "$RUNNER_TEMP/eels-new"
+            ) > "$report" 2>&1 || status=$?
+          fi
+          cat "$report"
+          {
+            echo "## EELS drift"
+            echo
+            echo "From $OLD, the EELS commit of the base branch, to $NEW."
+            echo
+            echo '```'
+            cat "$report"
+            echo '```'
+            if [ "$status" -ne 0 ]; then
+              echo
+              echo "The report is incomplete (exit status $status)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # The fill is split into shards, run in parallel, as one job takes too
+  # long. `plan` collects the tests of the whole fill and gives the number
+  # of shards; every shard fills the same forks and test paths, and keeps
+  # its share of the tests (tools/fill_shard.py); `combine` merges the
+  # fixtures and the coverage of the shards.
+  plan:
+    if: >-
+      startsWith(github.ref, 'refs/tags/tests@v')
+      || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+      || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      labels: ${{ steps.plan.outputs.labels }}
+      until: ${{ steps.plan.outputs.until }}
+      tests: ${{ steps.plan.outputs.tests }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.4"
+          python-version: "3.14"
+          cache-dependency-glob: eels.toml
+      - name: Plan the shards
+        id: plan
+        run: |
+          # The last fork defined in framework/etc_forks.py.
+          until=$(sed -n 's/^class \([A-Za-z]*\)(.*/\1/p' framework/etc_forks.py | tail -n 1)
+          until=${until:-Homestead}
+          tests=(tests/etc_upstream)
+          for dir in tests/*/; do
+            dir=${dir%/}
+            if [ "$dir" != tests/etc_spec ]; then
+              tests+=("$dir")
+            fi
+          done
+          echo "until=$until" >> "$GITHUB_OUTPUT"
+          echo "tests=${tests[*]}" >> "$GITHUB_OUTPUT"
+          tools/etc.py fill --copy --from Frontier --until "$until" \
+            "${tests[@]}" --collect-only -q > "$RUNNER_TEMP/tests.txt"
+          tools/etc.py shards "$RUNNER_TEMP/tests.txt" \
+            >> "$GITHUB_OUTPUT" 2> "$RUNNER_TEMP/shards.txt"
+          cat "$RUNNER_TEMP/shards.txt"
+          {
+            echo "## Shards of the fill"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/shards.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # One shard: the fill of its tests, with coverage, and the validation of
+  # its blockchain fixtures, which adds to the coverage.
+  fill:
+    name: fill (${{ matrix.label }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      # A release needs every shard.
+      fail-fast: true
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.4"
+          python-version: "3.14"
+          cache-dependency-glob: eels.toml
+      # Coverage of the ETC fork packages, one per directory of recipes/,
+      # with the options of .coveragerc. A step that sets
+      # COVERAGE_PROCESS_START measures every Python process it runs from
+      # its start (see .coveragerc). COVERAGE_CORE=sysmon is the fastest
+      # core, and measures branches on Python 3.14. Paths in the report are
+      # those of the EELS checkout, src/ethereum/forks/<package>/ (see
+      # .codecov.yaml).
+      - name: Coverage options
+        run: |
+          shopt -s nullglob
+          packages=()
+          for recipe in recipes/*/spec.toml; do
+            packages+=("ethereum.forks.$(basename "$(dirname "$recipe")")")
+          done
+          echo "ETC_COVERAGE_PACKAGES=$(IFS=,; echo "${packages[*]}")" >> "$GITHUB_ENV"
+          echo "COVERAGE_RCFILE=$GITHUB_WORKSPACE/.coveragerc" >> "$GITHUB_ENV"
+          echo "COVERAGE_FILE=$GITHUB_WORKSPACE/.coverage" >> "$GITHUB_ENV"
+          echo "COVERAGE_CORE=sysmon" >> "$GITHUB_ENV"
+      - name: Fill
+        env:
+          UNTIL: ${{ needs.plan.outputs.until }}
+          TESTS: ${{ needs.plan.outputs.tests }}
+          SHARD: ${{ matrix.shard }}
+          COVERAGE_PROCESS_START: ${{ github.workspace }}/.coveragerc
+        run: |
+          # $TESTS holds several paths.
+          # shellcheck disable=SC2086
+          PYTHONPATH="$GITHUB_WORKSPACE/tools" tools/etc.py fill --copy \
+            --from Frontier --until "$UNTIL" $TESTS \
+            -p fill_shard --shard "$SHARD" \
+            --output "$GITHUB_WORKSPACE/fixtures" \
+            -n auto --dist=loadgroup
+      - name: Validate the blockchain fixtures with the specification
+        env:
+          COVERAGE_PROCESS_START: ${{ github.workspace }}/.coveragerc
+        run: >
+          tools/etc.py validate --copy "$GITHUB_WORKSPACE/fixtures"
+          -n auto --dist=loadfile
+      # Every process of the two steps wrote a data file of its own.
+      - name: Combine the coverage of the shard
+        run: tools/etc.py run --copy uv run coverage combine
+      # `.meta/index.json` shows that the fill finished (see `merge`).
+      - name: Upload the fixtures of the shard
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fixtures-${{ matrix.label }}
+          path: fixtures
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+      - name: Upload the coverage of the shard
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-${{ matrix.label }}
+          path: .coverage
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+
+  # The fixtures of every shard in one directory, with the ommer and
+  # difficulty fixtures, and the coverage of the shards with that of the
+  # unit tests and of the validation of the ommer fixtures.
+  combine:
+    needs: [plan, fill]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.4"
+          python-version: "3.14"
+          cache-dependency-glob: eels.toml
+      # As in `fill`.
+      - name: Coverage options
+        run: |
+          shopt -s nullglob
+          packages=()
+          for recipe in recipes/*/spec.toml; do
+            packages+=("ethereum.forks.$(basename "$(dirname "$recipe")")")
+          done
+          echo "ETC_COVERAGE_PACKAGES=$(IFS=,; echo "${packages[*]}")" >> "$GITHUB_ENV"
+          echo "COVERAGE_RCFILE=$GITHUB_WORKSPACE/.coveragerc" >> "$GITHUB_ENV"
+          echo "COVERAGE_FILE=$GITHUB_WORKSPACE/.coverage" >> "$GITHUB_ENV"
+          echo "COVERAGE_CORE=sysmon" >> "$GITHUB_ENV"
+      - name: Download the fixtures of the shards
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: fixtures-*
+          path: ${{ runner.temp }}/shards
+      - name: Download the coverage of the shards
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: coverage-*
+          path: ${{ runner.temp }}/coverage
+      # The ommer tests are not filled by `fill` (see tools/ommers/): their
+      # fixtures are written apart, validated, and merged with the shards.
+      - name: Write the ommer fixtures
+        env:
+          UNTIL: ${{ needs.plan.outputs.until }}
+        run: >
+          tools/etc.py ommers --copy --until "$UNTIL"
+          --output "$RUNNER_TEMP/ommers"
+      - name: Validate the ommer fixtures with the specification
+        env:
+          COVERAGE_PROCESS_START: ${{ github.workspace }}/.coveragerc
+        run: >
+          tools/etc.py validate --copy "$RUNNER_TEMP/ommers"
+          -n auto --dist=loadfile
+      # Every shard of the plan must be there. The index of the directory
+      # is written again by the EELS `genindex`.
+      - name: Merge the fixtures
+        env:
+          LABELS: ${{ needs.plan.outputs.labels }}
+        run: |
+          shards=()
+          for label in $LABELS; do
+            shards+=("$RUNNER_TEMP/shards/fixtures-$label")
+          done
+          tools/etc.py merge --copy --output "$GITHUB_WORKSPACE/fixtures" \
+            "${shards[@]}" "$RUNNER_TEMP/ommers"
+      - name: Combine the coverage of the shards
+        env:
+          LABELS: ${{ needs.plan.outputs.labels }}
+        run: |
+          data=()
+          for label in $LABELS; do
+            data+=("$RUNNER_TEMP/coverage/coverage-$label/.coverage")
+          done
+          tools/etc.py run --copy uv run coverage combine "${data[@]}"
+      - name: Unit tests
+        env:
+          COVERAGE_PROCESS_START: ${{ github.workspace }}/.coveragerc
+        run: tools/etc.py run --copy uv run pytest tests/etc_spec -n auto
+      # The data files of the processes of the unit tests and of the
+      # validation of the ommer fixtures, added to those of the shards.
+      - name: Report the coverage
+        run: |
+          tools/etc.py run --copy uv run coverage combine --append
+          tools/etc.py run --copy uv run coverage report
+          tools/etc.py run --copy uv run coverage xml -o "$GITHUB_WORKSPACE/coverage.xml"
+      # The difficulty fixtures have no `info` field, so they are written
+      # after every step that builds the index of the directory.
+      - name: Write the difficulty fixtures
+        run: >
+          tools/etc.py difficulty --copy --output "$GITHUB_WORKSPACE/fixtures"
+      # The EELS commit the fixtures were filled with, and the license and
+      # the notices that apply to them.
+      - name: Record the EELS commit and the license
+        run: cp eels.toml LICENSE NOTICE fixtures/
+      # The index of the directory, `.meta/index.json`, is hidden; the
+      # release tarball leaves it out.
+      - name: Upload the fixtures
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fixtures
+          path: fixtures
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      # Only coverage.xml: the search for other coverage files is off, and
+      # so are the plugins of the uploader.
+      - name: Upload the coverage to Codecov
+        uses: codecov/codecov-action@671740ac38dd9b0130fbe1cec585b89eea48d3de # v5.5.2
+        with:
+          files: coverage.xml
+          disable_search: true
+          plugins: noop
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  # The tarball of the fixtures and its checksum, attached to the release of
+  # the tag. A tag without a release gets a draft release; a draft gets the
+  # files of the latest run; the files of a published release are never
+  # replaced, and the run fails.
+  release:
+    if: startsWith(github.ref, 'refs/tags/tests@v')
+    needs: [static, combine]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Download the fixtures
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: fixtures
+          path: fixtures
+      - name: Attach the fixtures to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          eels_commit=$(sed -n 's/^commit = "\(.*\)"$/\1/p' eels.toml)
+          tools/etc.py package --output . fixtures
+          tarball="fixtures.tar.gz"
+          notes="Filled with EELS commit $eels_commit."
+          {
+            echo "## Fixtures tarball"
+            echo
+            echo '```'
+            cat "$tarball.sha256"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null); then
+            if [ "$draft" != true ]; then
+              echo "::error::The release of $TAG is published; its files are not replaced."
+              exit 1
+            fi
+            gh release upload "$TAG" "$tarball" "$tarball.sha256" --clobber
+            gh release edit "$TAG" --notes "$notes"
+          else
+            gh release create "$TAG" "$tarball" "$tarball.sha256" \
+              --verify-tag --draft \
+              --title "$TAG" --notes "$notes"
+          fi

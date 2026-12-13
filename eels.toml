@@ -1,0 +1,5 @@
+# The EELS commit this repository is built against. This is the only place
+# the tools and CI read the commit from.
+[eels]
+repository = "https://github.com/ethereum/execution-specs.git"
+commit = "391d8a05d5cb182542ac7e7330c858b6ee03f990"

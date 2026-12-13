@@ -1,0 +1,19 @@
+# Coverage of the ETC fork packages, measured by .github/workflows/ci.yaml
+# over the fill, the unit tests and the validation.
+#
+# A run measures with this file when COVERAGE_PROCESS_START names it: every
+# Python process of the run, the xdist workers included, then starts
+# coverage as the interpreter starts, through the .pth file that coverage
+# installs, and writes a data file of its own, which `coverage combine`
+# adds to the others. pytest-cov is not used: it starts coverage after the
+# pytest plugins are loaded, and the EELS framework imports the package of
+# every fork while it loads them (`Hardfork.discover()`), so the lines of
+# the `__init__.py` of each package would never be measured.
+#
+# ETC_COVERAGE_PACKAGES lists the packages, `ethereum.forks.<name>` for
+# each directory of recipes/, separated by commas.
+
+[run]
+branch = true
+parallel = true
+source_pkgs = ${ETC_COVERAGE_PACKAGES}

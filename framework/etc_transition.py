@@ -1,0 +1,26 @@
+"""
+Ethereum Classic transition fork definitions for the EELS test framework.
+
+Assembly places this file next to `transition.py` in the framework and
+appends `from .etc_transition import *` to it, so the framework collects
+these classes like its own transition forks.
+
+Each transition activates a fork at block 5, as the block-number
+transitions of the framework do. The framework has no transition from
+Frontier to Homestead, which Ethereum Classic also went through, so it is
+defined here, with the name the `ethereum/tests` fixtures gave it.
+"""
+
+from ..transition_base_fork import TransitionBaseClass, transition_fork
+from .forks import Frontier, Homestead
+
+__all__ = [
+    "FrontierToHomesteadAt5",
+]
+
+
+@transition_fork(to_fork=Homestead, from_fork=Frontier, at_block=5)
+class FrontierToHomesteadAt5(TransitionBaseClass):
+    """Frontier to Homestead transition at block 5."""
+
+    pass
