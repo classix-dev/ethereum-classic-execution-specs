@@ -1,10 +1,11 @@
 """
-Calls with a gas argument of 2^64 or more.
+Calls with a gas argument of 2^64 or more, before EIP-150.
 
-A call charges the whole gas argument to the calling frame. A gas argument
-that does not fit in 64 bits is always more than the frame has, so the
-frame halts out of gas: its storage writes are reverted and the
-transaction consumes all its gas.
+Before EIP-150, which Ethereum Classic adopted in Gas Reprice, a call
+charges the whole gas argument to the calling frame. A gas argument that
+does not fit in 64 bits is always more than the frame has, so the frame
+halts out of gas: its storage writes are reverted and the transaction
+consumes all its gas.
 """
 
 import pytest

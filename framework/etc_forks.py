@@ -13,4 +13,15 @@ Homestead.
 Every fork has the block reward of Frontier, 5 ETC.
 """
 
-__all__: list[str] = []
+from . import eips
+from .forks import Homestead
+
+__all__ = [
+    "GasReprice",
+]
+
+
+class GasReprice(eips.EIP150, Homestead):
+    """Gas Reprice fork (ECIP-1015), block 2,500,000."""
+
+    pass

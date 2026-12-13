@@ -1966,3 +1966,13 @@
     "vmTests/test_sha3.py::test_sha3",
     "vmTests/test_suicide.py::test_suicide",
 ]
+"tests/tangerine_whistle" = [
+    "eip150_operation_gas_costs/test_eip150_selfdestruct.py::test_selfdestruct_to_account",
+    "eip150_operation_gas_costs/test_eip150_selfdestruct.py::test_selfdestruct_state_access_boundary",
+    "eip150_operation_gas_costs/test_eip150_selfdestruct.py::test_selfdestruct_to_precompile",
+    "eip150_operation_gas_costs/test_eip150_selfdestruct.py::test_selfdestruct_to_precompile_state_access_boundary",
+    "eip150_operation_gas_costs/test_eip150_selfdestruct.py::test_selfdestruct_to_system_contract",
+    "eip150_operation_gas_costs/test_eip150_selfdestruct.py::test_selfdestruct_to_self",
+    "eip150_operation_gas_costs/test_eip150_selfdestruct.py::test_initcode_selfdestruct_to_self",
+    "eip150_operation_gas_costs/test_eip150_selfdestruct.py::test_selfdestruct_send_to_sender",
+]
