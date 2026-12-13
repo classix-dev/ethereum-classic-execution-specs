@@ -1,5 +1,5 @@
 """
-Etchash, the proof of work of Thanos (ECIP-1099).
+Etchash, the proof of work of Thanos and later forks (ECIP-1099).
 
 The block is block 11,700,000 of Ethereum Classic mainnet, the first block
 of Thanos.
@@ -103,7 +103,7 @@ cached_cache = lru_cache(maxsize=1)(etchash.generate_cache)
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("package", ["thanos"])
+@pytest.mark.parametrize("package", ["thanos", "magneto"])
 def test_proof_of_work_of_block_11700000(
     package: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

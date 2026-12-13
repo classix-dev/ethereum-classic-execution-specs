@@ -26,6 +26,7 @@ __all__ = [
     "Agharta",
     "Phoenix",
     "Thanos",
+    "Magneto",
 ]
 
 
@@ -113,6 +114,16 @@ class Thanos(Phoenix):
     Thanos fork (ECIP-1099), block 11,700,000.
 
     It only changes the proof of work, which fixtures do not check.
+    """
+
+    pass
+
+
+class Magneto(eips.EIP2930, eips.EIP2929, Thanos):
+    """
+    Magneto fork (ECIP-1103), block 13,189,133.
+
+    EIP-2565 and EIP-2718 have no class in the framework.
     """
 
     pass

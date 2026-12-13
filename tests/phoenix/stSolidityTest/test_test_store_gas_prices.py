@@ -16,6 +16,11 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -29,7 +34,7 @@ REFERENCE_SPEC_VERSION = "N/A"
 @pytest.mark.valid_from("Phoenix")
 @pytest.mark.pre_alloc_mutable
 def test_test_store_gas_prices(
-    state_test: StateTestFiller, pre: Alloc
+    state_test: StateTestFiller, pre: Alloc, fork: Fork
 ) -> None:
     """Test TestStoreGasPrices."""
     contract_0 = Address(0x095E7BAEA6A6C7C4C2DFEB977EFAC326AF552D87)
@@ -53,24 +58,49 @@ def test_test_store_gas_prices(
     )
     pre[sender] = Account(balance=0x746A528800)
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Phoenix<Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 0x4E2D,
+                        1: 0x32D,
+                        2: 0x32D,
+                        3: 0x32D,
+                        4: 0x32D,
+                        5: 0x32D,
+                    }
+                ),
+            },
+        },
+        {
+            "indexes": {},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(
+                    storage={
+                        0: 0x5661,
+                        1: 0x71,
+                        2: 0x71,
+                        3: 0x71,
+                        4: 0x71,
+                        5: 0x71,
+                    }
+                ),
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_0,
         gas_price=0xA,
         data=Bytes("c0406226"),
         gas_limit=0x2160EC0,
+        error=error,
     )
-    post = {
-        contract_0: Account(
-            storage={
-                0: 0x4E2D,
-                1: 0x32D,
-                2: 0x32D,
-                3: 0x32D,
-                4: 0x32D,
-                5: 0x32D,
-            }
-        ),
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

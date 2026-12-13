@@ -16,6 +16,11 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -29,7 +34,7 @@ REFERENCE_SPEC_VERSION = "N/A"
 @pytest.mark.valid_from("Phoenix")
 @pytest.mark.pre_alloc_mutable
 def test_loop_delegate_calls_depth_then_revert(
-    state_test: StateTestFiller, pre: Alloc
+    state_test: StateTestFiller, pre: Alloc, fork: Fork
 ) -> None:
     """Test LoopDelegateCallsDepthThenRevert."""
     contract_0 = Address(0xA000000000000000000000000000000000000000)
@@ -58,15 +63,32 @@ def test_loop_delegate_calls_depth_then_revert(
         ),
     )
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Phoenix<Magneto"],
+            "result": {
+                contract_0: Account(storage={0: 0x10C}),
+                contract_1: Account(storage={}),
+            },
+        },
+        {
+            "indexes": {},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(storage={0: 0x182}),
+                contract_1: Account(storage={}),
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_0,
         gas_price=0xA,
         gas_limit=0x989680,
+        error=error,
     )
-    post = {
-        contract_0: Account(storage={0: 0x10C}),
-        contract_1: Account(storage={}),
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

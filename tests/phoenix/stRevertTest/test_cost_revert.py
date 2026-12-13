@@ -170,7 +170,14 @@ def test_cost_revert(
     expect_entries_: list[dict] = [
         {
             "indexes": {"data": [0, 7, 14, 21]},
-            "network": [">=Phoenix"],
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account(storage={0: 0xA31}),
+            },
+        },
+        {
+            "indexes": {"data": [0, 7, 14, 21]},
+            "network": [">=Phoenix<Magneto"],
             "result": {
                 contract_0: Account(storage={0: 0x2C5}),
             },

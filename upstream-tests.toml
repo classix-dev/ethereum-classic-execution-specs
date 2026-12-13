@@ -97,16 +97,14 @@
 
 [[suite]]
 source = "tests/frontier"
-markers = { SpuriousDragon = "Atlantis", Byzantium = "Atlantis" }
+markers = { SpuriousDragon = "Atlantis", Byzantium = "Atlantis", Berlin = "Magneto" }
 # London stands for EIP-3541 in test_create_one_byte, which has no class in
 # the framework and activated together with EIP-3529 in London.
 gates = { TangerineWhistle = 150, SpuriousDragon = 161, Byzantium = 214, Berlin = 2929, London = 3529 }
-# Berlin marks tests of the gas costs of EIP-2929 and of the transaction
-# type of EIP-2930, which no ETC fork has. London marks the EIP-1559
-# transaction type and a variant of the call gas test that only adds block
-# access lists; ETC has neither. Prague and Osaka mark tests of set-code
-# transactions and of CLZ.
-not_for_etc = ["Berlin", "London", "Prague", "Osaka"]
+# London marks the EIP-1559 transaction type and a variant of the call gas
+# test that only adds block access lists; ETC has neither. Prague and Osaka
+# mark tests of set-code transactions and of CLZ.
+not_for_etc = ["London", "Prague", "Osaka"]
 
 [[suite.move_start]]
 file = "opcodes/test_all_opcodes.py"
@@ -204,11 +202,9 @@ not_for_etc = ["Cancun"]
 
 [[suite]]
 source = "tests/tangerine_whistle"
-markers = { TangerineWhistle = "GasReprice" }
+markers = { TangerineWhistle = "GasReprice", Berlin = "Magneto" }
 gates = { SpuriousDragon = 161, Berlin = 2929, Cancun = 6780 }
-# Berlin marks the cases with a warm beneficiary (EIP-2929), which no ETC
-# fork has.
-not_for_etc = ["Berlin", "Cancun"]
+not_for_etc = ["Cancun"]
 
 [[suite]]
 source = "tests/spurious_dragon/eip155_simple_replay_attack_protection"
@@ -241,6 +237,24 @@ markers = { Byzantium = "Atlantis", ConstantinopleFix = "Agharta", Istanbul = "P
 gates = { Istanbul = 152 }
 
 [[suite]]
+source = "tests/berlin"
+markers = { Berlin = "Magneto" }
+# The precompile warming test runs at the transition to Paris and later
+# transitions, where both forks have EIP-2929. No transition between ETC
+# forks has that.
+not_for_etc = ["Paris"]
+
+[[suite]]
+source = "tests/shanghai/eip3651_warm_coinbase"
+markers = { Berlin = "Magneto" }
+# Shanghai stands for EIP-3651, which has no class in the framework and
+# activated together with EIP-3855 in Shanghai.
+gates = { Shanghai = 3855 }
+# Shanghai marks the test of the warm coinbase (EIP-3651), which no ETC
+# fork has.
+not_for_etc = ["Shanghai"]
+
+[[suite]]
 # A transaction of a type the fork does not have is invalid, and one with
 # another chain identifier is invalid from EIP-155 on.
 source = "tests/london/eip1559_fee_market_change"
@@ -249,6 +263,13 @@ markers = { SpuriousDragon = "DieHard" }
 [[suite]]
 source = "tests/paris/security"
 markers = { Constantinople = "Agharta" }
+
+[[suite]]
+# The MODEXP gas cost of EIP-2565, which upstream tests from Berlin, next to
+# that of EIP-7883, which no ETC fork has.
+source = "tests/osaka/eip7883_modexp_gas_increase"
+markers = { Berlin = "Magneto" }
+not_for_etc = ["Osaka"]
 
 [[suite]]
 # The shape of the state, storage and transaction tries. The tests apply

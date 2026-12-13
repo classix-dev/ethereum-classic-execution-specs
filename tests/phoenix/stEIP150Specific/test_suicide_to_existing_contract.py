@@ -16,6 +16,11 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -29,7 +34,7 @@ REFERENCE_SPEC_VERSION = "N/A"
 @pytest.mark.valid_from("Phoenix")
 @pytest.mark.pre_alloc_mutable
 def test_suicide_to_existing_contract(
-    state_test: StateTestFiller, pre: Alloc
+    state_test: StateTestFiller, pre: Alloc, fork: Fork
 ) -> None:
     """Test SuicideToExistingContract."""
     contract_0 = Address(0x1000000000000000000000000000000000000118)
@@ -56,15 +61,32 @@ def test_suicide_to_existing_contract(
         ),
     )
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Phoenix<Magneto"],
+            "result": {
+                contract_0: Account.NONEXISTENT,
+                contract_1: Account(storage={1: 0x1669}),
+            },
+        },
+        {
+            "indexes": {},
+            "network": [">=Magneto"],
+            "result": {
+                contract_0: Account.NONEXISTENT,
+                contract_1: Account(storage={1: 0x1DD5}),
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_1,
         gas_price=0xA,
         gas_limit=0x927C0,
+        error=error,
     )
-    post = {
-        contract_0: Account.NONEXISTENT,
-        contract_1: Account(storage={1: 0x1669}),
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)
