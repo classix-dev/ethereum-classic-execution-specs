@@ -36,10 +36,14 @@ from tools.ommers.chain import (
 registry = Registry()
 ommer_test = registry.ommer_test
 
-TRANSITIONS = ("Homestead",)
+TRANSITIONS = (
+    "Homestead",
+    "Atlantis",
+)
 """
 Forks whose activation changes a rule that ommer headers follow: the
-difficulty formula, changed by Homestead (EIP-2).
+difficulty formula, changed by Homestead (EIP-2) and by Atlantis, whose
+EIP-100 makes it depend on whether the parent includes ommers.
 """
 
 BLOCK_REWARD = 5 * 10**18
@@ -151,7 +155,8 @@ def ommers_in_consecutive_blocks(chain: Chain) -> None:
 @ommer_test()
 def ommer_on_block_with_ommers(chain: Chain) -> None:
     """
-    The difficulty of an ommer follows the rule of any block. Here the
+    The difficulty of an ommer follows the rule of any block. From Atlantis
+    on (EIP-100) it depends on whether its parent includes ommers: here the
     parent of the ommer and the parent of the next block include one.
     """
     chain.mine(2)

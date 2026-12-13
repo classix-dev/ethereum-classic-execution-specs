@@ -53,22 +53,35 @@ POST_STORAGE = {0x00: 0x01, 0x01: 0x00, 0x02: 0x00}
 
 OUTCOMES = [
     pytest.param("success", id="success"),
+    pytest.param("revert", id="revert"),
     pytest.param("out_of_gas", id="out_of_gas"),
 ]
+
+
+def created_nonce(fork: Fork) -> int:
+    """Nonce of a new contract: one from EIP-161 on, zero before."""
+    return 1 if fork.is_eip_enabled(161) else 0
 
 
 def target_case(
     outcome: str, fork: Fork, balance: int
 ) -> Tuple[Bytecode, Account]:
-    """Return the initcode of an outcome and the target account it leaves."""
+    """
+    Return the initcode of an outcome and the target account it leaves.
+
+    Before EIP-140 `REVERT` is an undefined instruction, which also fails
+    the initcode.
+    """
     if outcome == "success":
         return PROBE_INITCODE, Account(
-            nonce=0,
+            nonce=created_nonce(fork),
             balance=balance,
             code=PROBE_INITCODE.deploy_code,
             storage=POST_STORAGE,
         )
     retained = Account(nonce=0, balance=balance, code=b"", storage=PRE_STORAGE)
+    if outcome == "revert":
+        return Op.REVERT(0, 0), retained
     return GasConsumer.out_of_gas(fork), retained
 
 
@@ -182,7 +195,7 @@ def test_create_tx_storage_only_target_later_tx(
         blocks=[Block(txs=[create, call])],
         post={
             target: Account(
-                nonce=0,
+                nonce=created_nonce(fork),
                 code=runtime,
                 storage={**POST_STORAGE, 0x03: 0x01},
             )

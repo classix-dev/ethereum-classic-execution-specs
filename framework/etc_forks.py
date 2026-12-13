@@ -22,6 +22,7 @@ __all__ = [
     "DieHard",
     "Gotham",
     "DefuseDifficultyBomb",
+    "Atlantis",
 ]
 
 
@@ -54,6 +55,27 @@ class DefuseDifficultyBomb(Gotham):
 
     The bomb it removes adds nothing to the difficulty before block 200,000,
     which tests do not reach.
+    """
+
+    pass
+
+
+class Atlantis(
+    eips.EIP214,
+    eips.EIP211,
+    eips.EIP140,
+    eips.EIP198,
+    eips.EIP196,
+    eips.EIP197,
+    eips.EIP170,
+    eips.EIP161,
+    DefuseDifficultyBomb,
+):
+    """
+    Atlantis fork (ECIP-1054), block 8,772,000.
+
+    It has the Byzantium changes except EIP-649, so the block reward stays
+    at 5 ETC. EIP-100 and EIP-658 have no class in the framework.
     """
 
     pass

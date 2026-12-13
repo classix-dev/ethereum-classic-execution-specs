@@ -45,6 +45,7 @@ def rewards(
 GOTHAM_AND_LATER = [
     "gotham",
     "defuse_difficulty_bomb",
+    "atlantis",
 ]
 
 
