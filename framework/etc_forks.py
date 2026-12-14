@@ -14,6 +14,7 @@ The block reward is that of the first era of ECIP-1017 (5 ETC) for every
 fork, which is the reward of every block a test can produce.
 """
 
+from ..base_fork import BaseFeeChangeCalculator, BaseFeePerGasCalculator
 from . import eips
 from .forks import Homestead
 
@@ -29,6 +30,7 @@ __all__ = [
     "Magneto",
     "Mystique",
     "Spiral",
+    "Wasp",
 ]
 
 
@@ -149,3 +151,69 @@ class Spiral(eips.EIP3855, eips.EIP3860, Mystique):
     """
 
     pass
+
+
+class Wasp(
+    eips.EIP7702,
+    eips.EIP6780,
+    eips.EIP5656,
+    eips.EIP1153,
+    eips.EIP1559,
+    Spiral,
+    deployed=False,
+):
+    """
+    Wasp fork (ECIP-1131, ECIP-1132), not scheduled.
+
+    It adopts EIP-1153, EIP-5656, EIP-6780 and EIP-7702 (ECIP-1132), and
+    EIP-1559 with the base fee pinned at 0 in every block and an elasticity
+    multiplier of 1 (ECIP-1131). It does not adopt EIP-3198, EIP-4844 or
+    EIP-7623.
+    """
+
+    @classmethod
+    def base_fee_elasticity_multiplier(cls) -> int:
+        """
+        Return the base fee elasticity multiplier, 1: the gas target of a
+        block is its gas limit.
+        """
+        return 1
+
+    @classmethod
+    def base_fee_per_gas_calculator(cls) -> BaseFeePerGasCalculator:
+        """
+        Return a callable that gives the base fee of a block: 0, whatever
+        the parent.
+        """
+
+        def fn(
+            *,
+            parent_base_fee_per_gas: int,
+            parent_gas_used: int,
+            parent_gas_limit: int,
+        ) -> int:
+            del parent_base_fee_per_gas, parent_gas_used, parent_gas_limit
+            return 0
+
+        return fn
+
+    @classmethod
+    def base_fee_change_calculator(cls) -> BaseFeeChangeCalculator:
+        """
+        Return a callable that gives the gas a parent must use for its
+        child to have a base fee. Only 0 is reachable, with any gas.
+        """
+
+        def fn(
+            *,
+            parent_base_fee_per_gas: int,
+            parent_gas_limit: int,
+            required_base_fee_per_gas: int,
+        ) -> int:
+            del parent_base_fee_per_gas
+            assert required_base_fee_per_gas == 0, (
+                "the base fee of Wasp is always 0"
+            )
+            return parent_gas_limit
+
+        return fn

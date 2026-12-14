@@ -32,6 +32,7 @@ REFERENCE_SPEC_VERSION = "N/A"
     ]  # noqa: E501
 )
 @pytest.mark.valid_from("Phoenix")
+@pytest.mark.valid_until("Spiral")
 @pytest.mark.state_test_only
 @pytest.mark.pre_alloc_mutable
 def test_refund_multimple_suicide(
@@ -82,7 +83,7 @@ def test_refund_multimple_suicide(
         },
         {
             "indexes": {},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Wasp"],
             "result": {
                 contract_0: Account.NONEXISTENT,
                 coinbase: Account(balance=0x4E386),

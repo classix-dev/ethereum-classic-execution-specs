@@ -23,6 +23,7 @@ DEFUSE_AND_LATER = [
     "magneto",
     "mystique",
     "spiral",
+    "wasp",
 ]
 """Forks without a difficulty bomb."""
 

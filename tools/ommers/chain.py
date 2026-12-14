@@ -8,17 +8,22 @@ number. The transition tool pays the block reward and the ommer rewards. The
 chain is written with the EELS fixture models as a `blockchain_test`
 fixture, the format `fill` writes.
 
-Nothing of EELS is changed. Two steps that EELS does differently are done
-here:
+Nothing of EELS is changed. Three steps that EELS does differently, or
+leaves to the test, are done here:
 
 - the ommers of a block are passed to the transition tool, which the
   `BlockchainTest` of EELS does not do;
 - the RLP of a block is encoded from the encoded lists of its header and
-  ommers, as `FixtureBlockBase.with_rlp` cannot encode ommer headers.
+  ommers, as `FixtureBlockBase.with_rlp` cannot encode ommer headers;
+- the genesis block, a block or an ommer of a fork that pins the base fee
+  of EIP-1559 gets the pinned base fee of its fork (ECIP-1131), which a
+  test of `fill` sets itself, where the framework would give a genesis
+  block, or a block that activates the fee market, its default base fee.
 """
 
 from __future__ import annotations
 
+import importlib
 import inspect
 import itertools
 from collections.abc import Callable, Iterator, Sequence
@@ -54,6 +59,7 @@ from execution_testing.specs.blockchain import (
 from execution_testing.test_types import Alloc, Environment, Transaction
 
 from ethereum.crypto.hash import keccak256
+from ethereum_spec_tools.forks import Hardfork
 
 MINER = Address(0x1000)
 """Default beneficiary of the canonical blocks."""
@@ -76,6 +82,19 @@ invalid and is not paid.
 def ommers_hash(ommers: Sequence[FixtureHeader]) -> Hash:
     """Return the hash of a list of ommer headers."""
     return Hash(keccak256(eth_rlp.encode([o.rlp_encode_list for o in ommers])))
+
+
+def pinned_base_fee(fork: Fork | TransitionFork) -> int:
+    """
+    Return the base fee of every block of `fork`: `PINNED_BASE_FEE` of the
+    `ecip1131.py` of its specification package, which the framework does
+    not give.
+    """
+    for spec in Hardfork.discover():
+        if spec.short_name.title().replace("_", "") == fork.name():
+            module = importlib.import_module(f"{spec.mod.__name__}.ecip1131")
+            return int(module.PINNED_BASE_FEE)
+    raise ValueError(f"no specification package for the fork {fork.name()}")
 
 
 def changed(header: FixtureHeader, **fields: Any) -> FixtureHeader:
@@ -111,8 +130,19 @@ class Chain:
         self.fork = fork
         self.tool = tool
         self.chain_id = chain_id
+        genesis_fork = fork.fork_at(block_number=0, timestamp=0)
+        genesis_environment = (
+            Environment(base_fee_per_gas=pinned_base_fee(genesis_fork))
+            if genesis_fork.header_base_fee_required()
+            else Environment()
+        )
         test = BlockchainTest(
-            pre=Alloc(), post={}, blocks=[], fork=fork, chain_id=chain_id
+            pre=Alloc(),
+            post={},
+            blocks=[],
+            fork=fork,
+            chain_id=chain_id,
+            genesis_environment=genesis_environment,
         )
         self.pre, self.genesis = test.make_genesis(BlockchainFixture)
         self._canonical = [_Canonical(self.genesis.header, None, self.pre)]
@@ -139,6 +169,7 @@ class Chain:
         *ommers: FixtureHeader,
         coinbase: Address = MINER,
         ommers_hash: Hash | None = None,
+        withdrawals: Sequence[Sequence[Any]] | None = None,
         exception: BlockException | None = None,
     ) -> FixtureHeader:
         """
@@ -146,9 +177,11 @@ class Chain:
 
         The rewards are paid as if every ommer were valid, so that the
         block is invalid for its ommers only. `ommers_hash`
-        replaces the hash of the ommers in the header. A block with an
-        `exception` is the last block of the test and is not added to the
-        chain.
+        replaces the hash of the ommers in the header. `withdrawals`, a
+        list of withdrawals (index, validator index, address and amount),
+        is added to the body after the ommers, which `fill` cannot write
+        for a fork without withdrawals. A block with an `exception` is the
+        last block of the test and is not added to the chain.
         """
         if self._ended:
             raise ValueError("a block follows the invalid block of the test")
@@ -157,9 +190,10 @@ class Chain:
             header = changed(header, ommers_hash=ommers_hash)
         body = FixtureBlockBase(header=header, ommers=list(ommers))
         encoded_ommers = [o.rlp_encode_list for o in ommers]
-        rlp = Bytes(
-            eth_rlp.encode([header.rlp_encode_list, [], encoded_ommers])
-        )
+        items: list[Any] = [header.rlp_encode_list, [], encoded_ommers]
+        if withdrawals is not None:
+            items.append([list(w) for w in withdrawals])
+        rlp = Bytes(eth_rlp.encode(items))
         if exception is None:
             self._blocks.append(FixtureBlock(**body.model_dump(), rlp=rlp))
             self._canonical.append(_Canonical(header, env, alloc))
@@ -236,6 +270,17 @@ class Chain:
             block_number=int(block_env.number),
             timestamp=int(block_env.timestamp),
         )
+        if (
+            fork.header_base_fee_required()
+            and before.header.base_fee_per_gas is None
+        ):
+            # The block activates the fee market: the framework would give
+            # it its default base fee, not the pinned one of the fork.
+            block = Block(
+                fee_recipient=coinbase,
+                timestamp=timestamp,
+                base_fee_per_gas=pinned_base_fee(fork),
+            )
         env = block.set_environment(env).set_fork_requirements(fork)
         rewarded = []
         for ommer in ommers:

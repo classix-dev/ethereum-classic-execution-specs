@@ -110,6 +110,7 @@ jobs:
           packages/testing/src/execution_testing/forks/forks/etc_forks.py
           packages/testing/src/execution_testing/forks/forks/etc_transition.py
           tests/etc_json_loader.py
+          tests/conftest.py
           tests/etc_upstream/ported_static/conftest.py
           tests/etc_upstream/ported_static/expectations.py
 

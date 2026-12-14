@@ -16,6 +16,11 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -27,10 +32,11 @@ REFERENCE_SPEC_VERSION = "N/A"
     ]  # noqa: E501
 )
 @pytest.mark.valid_from("Phoenix")
+@pytest.mark.valid_until("Spiral")
 @pytest.mark.pre_alloc_mutable
 @pytest.mark.parametrize("d", range(2), ids="d{}".format)
 def test_static_callcodecall_10_suicide_end(
-    state_test: StateTestFiller, pre: Alloc, d: int
+    state_test: StateTestFiller, pre: Alloc, fork: Fork, d: int
 ) -> None:
     """Test static_callcodecall_10_SuicideEnd."""
     contract_0 = Address(0x1000000000000000000000000000000000000000)
@@ -74,6 +80,16 @@ def test_static_callcodecall_10_suicide_end(
             "0000000000000000000000002000000000000000000000000000000000000002"
         ),
     ]
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {"data": [0, 1]},
+            "network": [">=Phoenix<Wasp"],
+            "result": {
+                contract_0: Account.NONEXISTENT,
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, d, 0, 0, fork)
 
     tx = Transaction(
         sender=sender,
@@ -81,9 +97,7 @@ def test_static_callcodecall_10_suicide_end(
         gas_price=0xA,
         data=tx_data[d],
         gas_limit=0x2DC6C0,
+        error=error,
     )
-    post = {
-        contract_0: Account.NONEXISTENT,
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

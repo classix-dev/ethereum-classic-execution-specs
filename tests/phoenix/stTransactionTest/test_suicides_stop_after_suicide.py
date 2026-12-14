@@ -16,6 +16,11 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -27,9 +32,10 @@ REFERENCE_SPEC_VERSION = "N/A"
     ]  # noqa: E501
 )
 @pytest.mark.valid_from("Phoenix")
+@pytest.mark.valid_until("Spiral")
 @pytest.mark.pre_alloc_mutable
 def test_suicides_stop_after_suicide(
-    state_test: StateTestFiller, pre: Alloc
+    state_test: StateTestFiller, pre: Alloc, fork: Fork
 ) -> None:
     """Test SuicidesStopAfterSuicide."""
     contract_0 = Address(0x0000000000000000000000000000000000000000)
@@ -52,17 +58,26 @@ def test_suicides_stop_after_suicide(
         balance=0x2710, code=Bytes("6000ff600060006000600060006000617530f100")
     )
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Phoenix<Wasp"],
+            "result": {
+                contract_0: Account(storage={}),
+                sender: Account(nonce=1),
+                contract_1: Account.NONEXISTENT,
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_1,
         gas_price=0xA,
         gas_limit=0x146F4,
         value=0xA,
+        error=error,
     )
-    post = {
-        contract_0: Account(storage={}),
-        sender: Account(nonce=1),
-        contract_1: Account.NONEXISTENT,
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

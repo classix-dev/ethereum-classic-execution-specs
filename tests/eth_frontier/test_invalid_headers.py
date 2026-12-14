@@ -3,11 +3,12 @@ Blocks whose header disagrees with its parent or with the block's content,
 or has a field that its fork does not have.
 
 These checks hold for every fork, Frontier included, so they are filled
-for all of them. Each block carries one value transfer, and one header
-field is changed or added, so that the field is the only thing wrong with
-the block. A block with the timestamp of its parent also gets the
-difficulty that this timestamp gives. The valid block with the same
-transfer shows that a block is rejected for the changed field alone.
+for all of them, but the base fee field only for the forks that do not
+have it. Each block carries one value transfer, and one header field is
+changed or added, so that the field is the only thing wrong with the
+block. A block with the timestamp of its parent also gets the difficulty
+that this timestamp gives. The valid block with the same transfer shows
+that a block is rejected for the changed field alone.
 """
 
 import pytest
@@ -113,12 +114,14 @@ bomb adds nothing at block 1.
             BlockException.UNKNOWN_PARENT,
             id="parent_hash",
         ),
-        # No Ethereum Classic fork has a base fee, so the header gets a
-        # field its fork does not have.
+        # The forks before Wasp do not have the base fee of EIP-1559, so
+        # the header gets a field its fork does not have. The base fee of
+        # Wasp is tested in `tests/wasp`.
         pytest.param(
             Header(base_fee_per_gas=7),
             BlockException.INCORRECT_BLOCK_FORMAT,
             id="base_fee",
+            marks=pytest.mark.valid_until("Spiral"),
         ),
     ],
 )

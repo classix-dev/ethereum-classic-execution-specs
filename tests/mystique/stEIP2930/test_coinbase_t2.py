@@ -18,6 +18,11 @@ from execution_testing import (
     Transaction,
     TransactionException,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -27,10 +32,13 @@ REFERENCE_SPEC_VERSION = "N/A"
     ["src/GeneralStateTestsFiller/stEIP2930/coinbaseT2Filler.yml"]
 )
 @pytest.mark.valid_from("Mystique")
+@pytest.mark.valid_until("Spiral")
 @pytest.mark.pre_alloc_mutable
 @pytest.mark.exception_test
 @pytest.mark.parametrize("d", range(2), ids="d{}".format)
-def test_coinbase_t2(state_test: StateTestFiller, pre: Alloc, d: int) -> None:
+def test_coinbase_t2(
+    state_test: StateTestFiller, pre: Alloc, fork: Fork, d: int
+) -> None:
     """Ori Pomerantz qbzzt1@gmail.com."""
     coinbase = Address(0x000000000000000000000000000000000000BA5E)
     contract_0 = Address(0x000000000000000000000000000000000000C0DE)
@@ -73,6 +81,19 @@ def test_coinbase_t2(state_test: StateTestFiller, pre: Alloc, d: int) -> None:
             )
         ],
     ]
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {"data": [0, 1]},
+            "network": [">=Mystique<Wasp"],
+            "result": {
+                contract_0: Account(storage={0: 0}),
+            },
+            "expect_exception": {
+                ">=Mystique": TransactionException.TYPE_2_TX_PRE_FORK
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, d, 0, 0, fork)
 
     tx = Transaction(
         sender=sender,
@@ -83,10 +104,7 @@ def test_coinbase_t2(state_test: StateTestFiller, pre: Alloc, d: int) -> None:
         max_priority_fee_per_gas=0x64,
         data=tx_data[d],
         gas_limit=0x2625A00,
-        error=TransactionException.TYPE_2_TX_PRE_FORK,
+        error=error,
     )
-    post = {
-        contract_0: Account(storage={0: 0}),
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

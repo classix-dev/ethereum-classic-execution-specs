@@ -30,6 +30,7 @@ Every command of `tools/etc.py` that runs in `.eels/` assembles the checkout fir
 | `framework/etc_forks.py` | `packages/testing/src/execution_testing/forks/forks/etc_forks.py` |
 | `framework/etc_transition.py` | `packages/testing/src/execution_testing/forks/forks/etc_transition.py` |
 | `framework/etc_json_loader.py` | `tests/etc_json_loader.py` |
+| `framework/etc_conftest.py` | `tests/conftest.py` |
 | `tests/<dir>/` | `tests/<dir>/` |
 | entries of `upstream-tests.toml` | `tests/etc_upstream/<path below tests/>` |
 
@@ -102,9 +103,9 @@ The files:
 
 `tools/etc.py ommers` runs the generator from this repository in the environment of the EELS checkout, where the assembly places the tests like the other directories of `tests/`.
 
-1. Declare the test with `@ommer_test()`, and its parameters, if any, as keyword arguments with their values: `@ommer_test(depth=range(1, 7))`. A test applies to every fork, or, with `only_if`, to the forks for which a function of the fork class returns true: `@ommer_test(only_if=predicate)`. A test of a fork activation uses `@ommer_test(at_transition_to=TRANSITIONS)`, and `TRANSITIONS` names the forks whose activation changes a rule that ommers follow.
+1. Declare the test with `@ommer_test()`, and its parameters, if any, as keyword arguments with their values: `@ommer_test(depth=range(1, 7))`. A test applies to every fork, or, with `only_if`, to the forks for which a function of the fork class returns true: `@ommer_test(only_if=has_base_fee)` applies to the forks with the base fee of EIP-1559. A test of a fork activation uses `@ommer_test(at_transition_to=TRANSITIONS)`, and `TRANSITIONS` names the forks whose activation changes a rule that ommers follow; `at_transition_to=WASP` names Wasp alone, for the ommers numbered before its activation block.
 2. Write its docstring: the rule the test checks.
-3. Build the chain with the `Chain` it receives: `chain.mine(n)` adds `n` empty blocks, `chain.ommer(n)` returns a header built on the canonical block `n`, with header fields replaced by keyword arguments, and `chain.block(*ommers)` adds a block with those ommers. A valid test states the expected balances of the miners with `chain.expect`. An invalid test ends with `chain.block(..., exception=...)`, a block that breaks the rule of the test and no other.
+3. Build the chain with the `Chain` it receives: `chain.mine(n)` adds `n` empty blocks, `chain.ommer(n)` returns a header built on the canonical block `n`, with header fields replaced by keyword arguments, and `chain.block(*ommers)` adds a block with those ommers, and `chain.block(withdrawals=[...])` a block whose body also has a list of withdrawals, which `fill` cannot write. A valid test states the expected balances of the miners with `chain.expect`. An invalid test ends with `chain.block(..., exception=...)`, a block that breaks the rule of the test and no other.
 4. Write the fixtures and import them with the specification:
 
    ```
@@ -137,7 +138,7 @@ Some rules apply only at block numbers no fixture reaches, such as the reward er
 tools/etc.py run uv run pytest tests/etc_spec
 ```
 
-The fixtures are filled without proof of work, so the proof of work is tested here too, as are the ommer rules, which the ommer fixtures also check.
+The fixtures are filled without proof of work, so the proof of work is tested here too, as are the ommer rules, which the ommer fixtures also check. Sealing a header and checking its proof of work share the hash of its fields, so `test_proof_of_work.py` also checks that hash against fixed values computed from an explicit list of fields, for both shapes of the header of Wasp.
 
 The checks of the proof of work generate Ethash and Etchash caches and are marked `slow`. Select them with `-m slow`, or leave them out with `-m "not slow"`.
 
@@ -149,7 +150,7 @@ Coverage of the ETC fork packages comes from three runs: the fill, the unit test
 export ETC_COVERAGE_PACKAGES=$(for d in recipes/*/; do basename "$d"; done | sed 's/^/ethereum.forks./' | paste -sd, -)
 export COVERAGE_RCFILE=$PWD/.coveragerc COVERAGE_FILE=$PWD/.coverage
 START=COVERAGE_PROCESS_START=$PWD/.coveragerc
-env $START tools/etc.py fill --copy --from Frontier --until Spiral \
+env $START tools/etc.py fill --copy --from Frontier --until Wasp \
     tests/etc_upstream $(ls -d tests/*/ | grep -v etc_spec) \
     --output $PWD/fixtures -n 8
 tools/etc.py ommers --copy --output $PWD/fixtures
@@ -163,7 +164,7 @@ The last command prints the coverage of every ETC fork package.
 
 Some lines cannot run in any fixture or unit test, and are left as they are, as in the EELS fork the packages come from:
 
-- Code of later rules carried by the template: the transient storage functions in every fork, the EIP-161 account functions before Atlantis, and `get_storage_original` before Phoenix.
+- Code of later rules carried by the template: the transient storage functions in every fork before Wasp, the EIP-161 account functions before Atlantis, and `get_storage_original` before Phoenix.
 - Checks that an earlier check makes unreachable, such as the ommer checks that a valid ommer header always passes, the call depth check of `process_message`, the length checks of the alt_bn128 point decoders, and the subgroup check of G1 points.
 - Assertions on states the protocol never reaches, and `encode_account`, which nothing calls.
 - From Agharta on, rules that need an empty account, which only blocks before Atlantis can create: the deletion of an empty coinbase and the RIPEMD160 exemption through a failed caller. The tests of these rules run at the activation of Atlantis.
@@ -269,4 +270,6 @@ A release is a tag of this repository on `main`, named `tests@v<version>` with a
 - **Checks that fixtures cannot isolate.** Some header checks cannot be tested alone because a later check of the specification rejects the same block. A block header with a gas used above the gas limit is rejected by `validate_header`, and also by the later check that the gas used of the header equals the gas used by the transactions. The block fixture fails with either check, so removing the first one goes undetected. The ommer fixture `ommer_gas_used_above_gas_limit` does detect it, as the header of an ommer goes through `validate_header` and has no block to compare with. This means that a removed check can go undetected by fixtures, not that the specification is wrong.
 - **The copies in the validator plugin.** `framework/etc_json_loader.py` copies the bodies of a few functions of the EELS block validator. `COPIES` records a hash of the source of each, and `check_copies` raises an error when the pinned EELS commit has another source. When it does, compare the new function with the copy that the message names, carry the upstream change into the copy, and record the new hash, which the message gives, in `COPIES`. The `--optimized` option of the validator is refused, as it patches EELS modules at run time.
 - **The two appended lines.** The assembly appends `from .etc_forks import *` to the `forks.py` of the EELS test framework and `from .etc_transition import *` to its `transition.py`, so that the framework finds the fork and transition classes of this repository. They are the only change the assembly makes to an existing file of the EELS checkout; everything else it places is a new file, and it refuses to overwrite an existing one. `tools/etc.py clean` removes them.
-- **Forks activate by block number.** A fork with an activation block is scheduled by block number, the transition classes activate at a block (block 5) and `tests/etc_spec/test_fork_documentation.py` compares the block of a fork class with `FORK_CRITERIA.block_number`. Nothing in the tooling handles an activation by timestamp.
+- **Forks activate by block number.** A fork with an activation block is scheduled by block number, the transition classes activate at a block (block 5) and `tests/etc_spec/test_fork_documentation.py` compares the block of a fork class with `FORK_CRITERIA.block_number`. A fork that is not scheduled has `FORK_CRITERIA` set to `Unscheduled` and no block. Nothing in the tooling handles an activation by timestamp.
+- **The base fee of Wasp.** Every block of Wasp, the genesis and the activation block included, has a base fee of 0 (ECIP-1131), which `base_fee_per_gas` in `etc/ecip1131.py` gives. The test framework gives the genesis block of a test, and the block of a state test, a base fee of 7 when the test sets none, and upstream tests often set one of their own, so `framework/etc_conftest.py`, placed at `tests/conftest.py`, gives them 0 for the forks of Ethereum Classic with a base fee, whatever the test sets: a state test or a genesis block with another base fee describes a state that no chain of the fork can reach. A test that needs a block with another base fee builds it as an invalid block with `rlp_modifier`, and a test whose results depend on another base fee is skipped in `upstream-tests.toml`, or, among the ported static tests, left out by the survey (`upstream/ported_static.toml`). The block validator rejects a fixture whose genesis has a base fee other than 0, which the conftest never writes. The framework builds the genesis block of the blockchain fixture of a state test itself, so the conftest fills state tests with a subclass of the spec type whose genesis block has a base fee of 0. An activation block gets 7 too unless the test sets its base fee, so the transition tests set it, and the ommer generator gives the genesis and the activation block the pinned base fee (`pinned_base_fee` in `tools/ommers/chain.py`).
+- **The invalid header case with a base fee.** The `base_fee` case of `tests/eth_frontier/test_invalid_headers.py` adds a field that the fork does not have, so it is filled only until the last fork without a base fee, Spiral.

@@ -18,6 +18,11 @@ from execution_testing import (
     Transaction,
     TransactionException,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -27,9 +32,10 @@ REFERENCE_SPEC_VERSION = "N/A"
     ["src/GeneralStateTestsFiller/stExample/eip1559Filler.yml"]
 )
 @pytest.mark.valid_from("Atlantis")
+@pytest.mark.valid_until("Spiral")
 @pytest.mark.pre_alloc_mutable
 @pytest.mark.exception_test
-def test_eip1559(state_test: StateTestFiller, pre: Alloc) -> None:
+def test_eip1559(state_test: StateTestFiller, pre: Alloc, fork: Fork) -> None:
     """Ori Pomerantz qbzzt1@gmail.com."""
     contract_0 = Address(0xCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC)
     sender = EOA(
@@ -49,6 +55,18 @@ def test_eip1559(state_test: StateTestFiller, pre: Alloc) -> None:
         balance=0xDE0B6B3A7640000, nonce=1, code=Bytes("3a6000554860015500")
     )
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Frontier<Wasp"],
+            "result": {},
+            "expect_exception": {
+                ">=Frontier": TransactionException.TYPE_2_TX_PRE_FORK
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_0,
@@ -58,8 +76,7 @@ def test_eip1559(state_test: StateTestFiller, pre: Alloc) -> None:
         max_priority_fee_per_gas=0xA,
         data=Bytes("00"),
         gas_limit=0x3D0900,
-        error=TransactionException.TYPE_2_TX_PRE_FORK,
+        error=error,
     )
-    post: dict = {}
 
     state_test(env=env, pre=pre, post=post, tx=tx)

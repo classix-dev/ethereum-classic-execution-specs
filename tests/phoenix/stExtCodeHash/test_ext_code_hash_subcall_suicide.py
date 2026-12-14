@@ -16,6 +16,11 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -27,9 +32,10 @@ REFERENCE_SPEC_VERSION = "N/A"
     ]  # noqa: E501
 )
 @pytest.mark.valid_from("Phoenix")
+@pytest.mark.valid_until("Spiral")
 @pytest.mark.pre_alloc_mutable
 def test_ext_code_hash_subcall_suicide(
-    state_test: StateTestFiller, pre: Alloc
+    state_test: StateTestFiller, pre: Alloc, fork: Fork
 ) -> None:
     """Test extCodeHashSubcallSuicide."""
     contract_0 = Address(0xA000000000000000000000000000000000000000)
@@ -64,26 +70,35 @@ def test_ext_code_hash_subcall_suicide(
         code=Bytes("73a94f5374fce5edbc8e2a8697c15331677e6ebf0bff00"),
     )
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Phoenix<Wasp"],
+            "result": {
+                contract_0: Account.NONEXISTENT,
+                contract_1: Account(
+                    storage={
+                        1: 0x367D3C0E810BBDEBC72C25E80DCB9A337C7C87E3A36E6FAE87D1D51B3C745D24,  # noqa: E501
+                        2: 0x25,  # noqa: E501
+                        3: 0x6020600060006000600073C00000000000000000000000000000000000000062,  # noqa: E501
+                        4: 0x367D3C0E810BBDEBC72C25E80DCB9A337C7C87E3A36E6FAE87D1D51B3C745D24,  # noqa: E501
+                        5: 0x25,  # noqa: E501
+                        6: 0x6020600060006000600073C00000000000000000000000000000000000000062,  # noqa: E501
+                        7: 1,  # noqa: E501
+                    },
+                ),
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_1,
         gas_price=0xA,
         gas_limit=0x7A120,
         value=1,
+        error=error,
     )
-    post = {
-        contract_0: Account.NONEXISTENT,
-        contract_1: Account(
-            storage={
-                1: 0x367D3C0E810BBDEBC72C25E80DCB9A337C7C87E3A36E6FAE87D1D51B3C745D24,  # noqa: E501
-                2: 0x25,  # noqa: E501
-                3: 0x6020600060006000600073C00000000000000000000000000000000000000062,  # noqa: E501
-                4: 0x367D3C0E810BBDEBC72C25E80DCB9A337C7C87E3A36E6FAE87D1D51B3C745D24,  # noqa: E501
-                5: 0x25,  # noqa: E501
-                6: 0x6020600060006000600073C00000000000000000000000000000000000000062,  # noqa: E501
-                7: 1,  # noqa: E501
-            },
-        ),
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)
