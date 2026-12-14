@@ -27,6 +27,7 @@ REFERENCE_SPEC_VERSION = "N/A"
     ]  # noqa: E501
 )
 @pytest.mark.valid_from("Phoenix")
+@pytest.mark.valid_until("Spiral")
 @pytest.mark.pre_alloc_mutable
 def test_non_zero_value_suicide(
     state_test: StateTestFiller, pre: Alloc

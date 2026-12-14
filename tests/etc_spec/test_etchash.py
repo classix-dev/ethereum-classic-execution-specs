@@ -111,7 +111,9 @@ def test_proof_of_work_of_block_11700000(
 ) -> None:
     """
     The mainnet header of block 11,700,000 passes the Etchash proof of work
-    check of every fork that uses Etchash, and fails it with another nonce.
+    check of every fork that uses Etchash and has the header of that block,
+    and fails it with another nonce. Wasp also uses Etchash, but its header
+    has a base fee: `test_proof_of_work.py` covers it.
 
     Generating the cache takes a few seconds, once.
     """

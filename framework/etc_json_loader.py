@@ -36,6 +36,13 @@ clients build the genesis of a blockchain test from its fields at block
 whose environment has the block number `n` becomes a blockchain test
 whose genesis has the number `n - 1`, so a state test that is also filled
 as a blockchain test must use the block number 1 (the default).
+
+A fixture whose genesis header has a base fee other than 0 is an error as
+well. The base fee of an Ethereum Classic fork is 0 in every block, the
+genesis included (ECIP-1131), and the validator does not check the genesis.
+The filler gives the genesis of every blockchain test of such a fork a base
+fee of 0, whatever the test sets (`framework/etc_conftest.py`), so the
+check fails only for a fixture written another way.
 """
 
 import hashlib
@@ -330,6 +337,18 @@ def _genesis_number(test_dict: Dict[str, Any]) -> int:
     return int(number, 16) if isinstance(number, str) else int(number)
 
 
+def _genesis_base_fee(test_dict: Dict[str, Any]) -> int:
+    """
+    Return the base fee of the genesis header of a fixture, or 0 when it
+    has none.
+    """
+    header = test_dict.get("genesisBlockHeader")
+    if not isinstance(header, dict):
+        return 0
+    base_fee = header.get("baseFeePerGas", 0)
+    return int(base_fee, 16) if isinstance(base_fee, str) else int(base_fee)
+
+
 class EtcFixturesFile(FixturesFile):
     """A fixtures file, with the chain identifier in the genesis headers."""
 
@@ -356,7 +375,8 @@ class EtcFixturesFile(FixturesFile):
         Collect test cases from a single JSON fixtures file, as
         `FixturesFile` does, with the fixture types above. A file that
         cannot be read is an error, not a file without tests, and so is
-        a fixture whose genesis header has a block number other than 0.
+        a fixture whose genesis header has a block number or a base fee
+        other than 0.
         """
         try:
             loaded_file = self.data
@@ -374,6 +394,13 @@ class EtcFixturesFile(FixturesFile):
                         f"{self.path}: the genesis header of {key} has the "
                         f"block number {number}; clients build the genesis "
                         "of a blockchain test at block 0"
+                    )
+                base_fee = _genesis_base_fee(test_dict)
+                if base_fee:
+                    raise self.CollectError(
+                        f"{self.path}: the genesis header of {key} has the "
+                        f"base fee {base_fee}; the base fee is 0 in every "
+                        "block"
                     )
                 for fixture_type in FIXTURE_TYPES:
                     if not fixture_type.is_format(test_dict):

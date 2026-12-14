@@ -7,10 +7,10 @@ whole blocks. The tests here build a short chain of headers and call
 here (see `test_proof_of_work.py`): every header passes it.
 """
 
-from dataclasses import replace
+from dataclasses import fields, replace
 from importlib import import_module
 from types import ModuleType
-from typing import Any, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 import pytest
 from ethereum_rlp import rlp
@@ -34,6 +34,7 @@ ALL_FORKS = [
     "magneto",
     "mystique",
     "spiral",
+    "wasp",
 ]
 ATLANTIS_AND_LATER = ALL_FORKS[4:]
 
@@ -72,10 +73,21 @@ class Chain:
             extra_data=Bytes(b""),
             mix_digest=Bytes32(b"\x00" * 32),
             nonce=Bytes8(b"\x00" * 8),
+            **self.base_fee(),
         )
         self.blocks: List[Any] = [self.block(genesis)]
         for _ in range(CHAIN_LENGTH):
             self.blocks.append(self.block(self.child(self.blocks[-1].header)))
+
+    def base_fee(self) -> Dict[str, Uint]:
+        """
+        Return the base fee field of a header, zero, for the forks whose
+        headers have one (EIP-1559).
+        """
+        names = {field.name for field in fields(self.blocks_module.Header)}
+        if "base_fee_per_gas" in names:
+            return {"base_fee_per_gas": Uint(0)}
+        return {}
 
     @staticmethod
     def ommers_hash(ommers: Tuple[Any, ...]) -> Bytes32:

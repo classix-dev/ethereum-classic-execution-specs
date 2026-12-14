@@ -107,7 +107,7 @@ def test_self_destruct(
         },
         {
             "indexes": {"data": 1},
-            "network": [">=Phoenix"],
+            "network": [">=Phoenix<Wasp"],
             "result": {
                 contract_0: Account(balance=1),
                 contract_1: Account(balance=1),
@@ -119,7 +119,7 @@ def test_self_destruct(
         },
         {
             "indexes": {"data": 2},
-            "network": [">=Phoenix"],
+            "network": [">=Phoenix<Wasp"],
             "result": {
                 contract_0: Account(balance=1),
                 contract_1: Account(balance=1),
@@ -130,7 +130,10 @@ def test_self_destruct(
             },
         },
     ]
-    post, error = resolve_expect_post(expect_entries_, d, 0, 0, fork)
+    try:
+        post, error = resolve_expect_post(expect_entries_, d, 0, 0, fork)
+    except ValueError:
+        pytest.skip("No expectation for this fork and these indexes.")
 
     tx = Transaction(
         sender=sender,

@@ -16,6 +16,8 @@ What is placed, and where (paths inside the checkout):
     upstream-tests.toml      -> tests/etc_upstream/... (copied and rewritten)
     framework/etc_json_loader.py
                              -> tests/etc_json_loader.py (see validate)
+    framework/etc_conftest.py
+                             -> tests/conftest.py (pytest fixtures)
 
 The package `tools/ommers/` is not placed: `ommers` runs it from this
 repository in the environment of the checkout. It writes the fixtures of

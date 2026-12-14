@@ -1,0 +1,209 @@
+# Wasp: the fee market of EIP-1559 with the base fee pinned at 0,
+# transient storage, MCOPY, the SELFDESTRUCT of EIP-6780 and the set code
+# transactions of EIP-7702, on the proof of work rules of Ethereum Classic.
+#
+# The format is described in recipes/README.md, and
+# `python3 -m eels_align explain` prints this file as sentences.
+
+package = "wasp"
+base = "shanghai"
+after = "spiral"
+
+# Applied in this order. Changes that take whole files come first.
+changes = [
+    "EIP-1559",
+    "EIP-7523",
+    "EIP-3675",
+    "EIP-3198",
+    "ECIP-1099",
+    "ECIP-1017",
+    "ECIP-1041",
+    "EIP-649",
+    "EIP-161",
+    "EIP-3651",
+    "EIP-3860",
+    "EIP-7702",
+    "EIP-4844",
+    "EIP-7623",
+    "EIP-1153",
+    "EIP-5656",
+    "EIP-6780",
+    "ECIP-1131",
+]
+
+[drop]
+EIP-3529 = """
+The cap on the refund comes with the `fork.py` of London, which EIP-1559
+takes whole.
+"""
+
+[change.EIP-1559]
+title = "Fee market transactions and the base fee field"
+reason = """
+Adopted as ECIP-1131 specifies, which pins the base fee at 0 (see
+ECIP-1131). This replaces the change of Mystique, which does not adopt it.
+Blocks, the fee market transaction and its processing are those of London,
+the last fork of EELS with proof of work and a fee market: a header of 16
+fields, the 15 of the fork before and `base_fee_per_gas`, and a block of a
+header, transactions and ommers, without withdrawals. The base fee is still
+burned, which burns nothing at 0.
+"""
+steps = [
+    { files = ["fork.py", "blocks.py", "vm/__init__.py"], from = "london" },
+]
+
+[change.EIP-7702]
+title = "Set code transactions"
+reason = """
+Adopted as in Prague: the set code transaction, the delegation designator
+and its use by the instructions that call or read code. The transactions
+and their errors are those of Prague, which also carry the blob
+transaction and the calldata floor; the changes that follow take them
+out. A sender whose code is a delegation designator is still an externally
+owned account.
+"""
+steps = [
+    { files = ["transactions.py", "exceptions.py", "vm/eoa_delegation.py"], from = "prague" },
+    { take = ["Authorization"], from = "prague", in = "fork_types.py" },
+    { take = ["GasCosts.AUTH_PER_EMPTY_ACCOUNT", "GasCosts.REFUND_AUTH_PER_EXISTING_ACCOUNT"], from = "prague", in = "vm/gas.py" },
+    { adopt = "TransactionEnvironment", between = ["cancun", "prague"], in = "vm/__init__.py" },
+    { adopt = "Message", between = ["cancun", "prague"], in = "vm/__init__.py" },
+    { adopt = "prepare_message", between = ["cancun", "prague"], in = "utils/message.py" },
+    { take = ["MessageCallOutput.return_data"], from = "prague", in = "vm/interpreter.py" },
+    { adopt = "process_message_call", between = ["cancun", "prague"], in = "vm/interpreter.py" },
+    { adopt = "process_message", between = ["cancun", "prague"], in = "vm/interpreter.py" },
+    { take = ["GenericCall", "generic_call", "generic_create", "call", "callcode", "delegatecall", "staticcall"], from = "prague", in = "vm/instructions/system.py" },
+    { adopt = "encode_receipt", between = ["cancun", "prague"], in = "blocks.py" },
+    { adopt = "decode_receipt", between = ["cancun", "prague"], in = "blocks.py", resolve = "theirs" },
+    { adopt = "check_transaction", between = ["cancun", "prague"], in = "fork.py" },
+    { rename = "FeeMarketTransaction", to = "FeeMarketCapableTransaction", in = "fork.py", within = ["check_transaction"] },
+    { adopt = "process_transaction", between = ["cancun", "prague"], in = "fork.py", resolve = "theirs" },
+]
+
+[change.EIP-4844]
+title = "No blob transactions"
+reason = """
+Not adopted: there is no blob transaction. Prague's transactions, taken for
+EIP-7702, lose the blob transaction and its uses, and so does the check
+that a set code transaction does not create a contract, which Prague shares
+with blob transactions.
+"""
+steps = [
+    { remove = ["BlobTransaction", "signing_hash_4844"], in = "transactions.py", uses-in = ["Transaction", "AccessListCapableTransaction", "FeeMarketCapableTransaction", "encode_transaction", "decode_transaction", "recover_sender"], branches-in = ["decode_transaction"] },
+    { remove = ["BlobTransaction"], in = "fork.py", uses-in = ["check_transaction"] },
+    { remove = ["BlobGasLimitExceededError", "InsufficientMaxFeePerBlobGasError", "InvalidBlobVersionedHashError", "NoBlobDataError"], in = "exceptions.py" },
+]
+
+[[change.EIP-4844.notes]]
+on = "decode_receipt/assert"
+in = "blocks.py"
+mode = "append"
+note = """
+Prague also accepts the receipts of blob transactions (type 3), which
+`encode_receipt` never makes here.
+"""
+
+[change.EIP-7623]
+title = "No calldata floor"
+reason = """
+Not adopted: calldata costs what EIP-2028 set, and a transaction pays no
+floor for it. Prague's transaction code prices calldata in tokens, which
+is the same cost, and computes a floor; the floor is computed by a module
+of this repository, as zero.
+"""
+steps = [
+    { take = ["GasCosts.TX_DATA_TOKEN_STANDARD"], from = "prague", in = "vm/gas.py" },
+    { remove = ["GasCosts.TX_DATA_PER_ZERO", "GasCosts.TX_DATA_PER_NON_ZERO"], in = "vm/gas.py" },
+    { add = "eip7623.py", own = "etc/eip7623.py" },
+    { compute = "calculate_intrinsic_cost/calldata_floor_gas_cost", with = "no_calldata_floor", module = ".eip7623", in = "transactions.py" },
+]
+
+[[change.EIP-7623.notes]]
+on = "calculate_intrinsic_cost/calldata_floor_gas_cost"
+in = "transactions.py"
+note = """
+Ethereum Classic has not adopted EIP-7623: the calldata floor is zero, so
+it never applies.
+"""
+
+[[change.EIP-7623.notes]]
+on = "process_transaction/tx_gas_used_before_refund"
+in = "fork.py"
+note = "Execution gas used, which includes the execution gas refund."
+
+[[change.EIP-7623.notes]]
+on = "process_transaction/tx_gas_used_after_refund#2"
+in = "fork.py"
+note = """
+The calldata floor of EIP-7623 is zero on Ethereum Classic, so this
+changes nothing.
+"""
+
+[change.EIP-3860]
+title = "Limit and meter initcode"
+reason = """
+Adopted in Spiral. The instructions come with the base, and the checks on
+creation transactions with the transactions of Prague (see EIP-7702). The
+interpreter is that of Gray Glacier (see EIP-7523), so the limit they use
+is taken from Shanghai. This replaces the change of Spiral, which applies
+the checks to the transactions of Berlin.
+"""
+steps = [
+    { take = ["MAX_INIT_CODE_SIZE"], from = "shanghai", in = "vm/interpreter.py" },
+]
+
+[change.EIP-1153]
+title = "Transient storage"
+reason = "Adopted as in Cancun."
+steps = [
+    { take-opcode = "TLOAD", from = "cancun" },
+    { take-opcode = "TSTORE", from = "cancun" },
+]
+
+[change.EIP-5656]
+title = "MCOPY instruction"
+reason = "Adopted as in Cancun."
+steps = [
+    { take-opcode = "MCOPY", from = "cancun" },
+]
+
+[change.EIP-6780]
+title = "SELFDESTRUCT only in the same transaction"
+reason = """
+Adopted as in Cancun. The beneficiary is still touched (see EIP-7523).
+"""
+steps = [
+    { adopt = "selfdestruct", between = ["shanghai", "cancun"], in = "vm/instructions/system.py" },
+]
+
+[change.ECIP-1131]
+title = "Base fee pinned at 0"
+reason = """
+The base fee of every block, the activation block included, is 0, and is
+not computed from the parent. The gas target of a block is its gas limit
+(an elasticity multiplier of 1): every block, the activation block
+included, checks its gas limit against that of its parent, and the gas
+limit is not doubled at activation. A module of this repository gives the
+base fee, in place of the formula of London and the initial base fee of
+its activation block, which also needs the fork to be scheduled by block
+number.
+
+An ommer is validated under the rules of its own number. The header of an
+ommer numbered before the activation block has the 15 fields of the fork
+before and no base fee: the ommers of a block are of either shape, and the
+module validates each by its number, and hashes the fields each has for its
+proof of work.
+"""
+steps = [
+    { add = "ecip1131.py", own = "etc/ecip1131.py" },
+    { remove = ["validate_header/assert", "validate_header/if#4"], in = "fork.py", expect = "if header.number != FORK_CRITERIA.block_number:" },
+    { compute = "validate_header/expected_base_fee_per_gas", with = "base_fee_per_gas", module = ".ecip1131", in = "fork.py" },
+    { import = ["calculate_base_fee_per_gas"], module = ".ecip1131", in = "fork.py" },
+    { remove = ["BASE_FEE_MAX_CHANGE_DENOMINATOR", "ELASTICITY_MULTIPLIER", "INITIAL_BASE_FEE"], in = "fork.py" },
+    { rename = "Header", to = "OmmerHeader", in = "blocks.py", within = ["Block.ommers"] },
+    { import = ["OmmerHeader"], module = ".ecip1131", in = "blocks.py" },
+    { rename = "Header", to = "OmmerHeader", in = "fork.py", within = ["apply_body", "validate_ommers", "generate_header_hash_for_pow", "validate_proof_of_work"] },
+    { rename = "validate_header", to = "validate_ommer_header", in = "fork.py", within = ["validate_ommers"] },
+    { import = ["OmmerHeader", "validate_ommer_header"], module = ".ecip1131", in = "fork.py" },
+    { compute = "generate_header_hash_for_pow/header_data_without_pow_artefacts", with = "pow_fields", module = ".ecip1131", in = "fork.py" },
+]

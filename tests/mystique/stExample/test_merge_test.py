@@ -18,6 +18,11 @@ from execution_testing import (
     Transaction,
     TransactionException,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -27,9 +32,12 @@ REFERENCE_SPEC_VERSION = "N/A"
     ["src/GeneralStateTestsFiller/stExample/mergeTestFiller.yml"]
 )
 @pytest.mark.valid_from("Mystique")
+@pytest.mark.valid_until("Spiral")
 @pytest.mark.pre_alloc_mutable
 @pytest.mark.exception_test
-def test_merge_test(state_test: StateTestFiller, pre: Alloc) -> None:
+def test_merge_test(
+    state_test: StateTestFiller, pre: Alloc, fork: Fork
+) -> None:
     """Example of PoS merge state test."""
     contract_0 = Address(0xCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC)
     sender = EOA(
@@ -51,6 +59,20 @@ def test_merge_test(state_test: StateTestFiller, pre: Alloc) -> None:
         code=Bytes("3a600055486001554460025500"),
     )
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Mystique<Wasp"],
+            "result": {
+                contract_0: Account(nonce=1),
+            },
+            "expect_exception": {
+                ">=Mystique": TransactionException.TYPE_2_TX_PRE_FORK
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_0,
@@ -60,10 +82,7 @@ def test_merge_test(state_test: StateTestFiller, pre: Alloc) -> None:
         max_priority_fee_per_gas=0xA,
         data=Bytes("00"),
         gas_limit=0x3D0900,
-        error=TransactionException.TYPE_2_TX_PRE_FORK,
+        error=error,
     )
-    post = {
-        contract_0: Account(nonce=1),
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

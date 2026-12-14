@@ -9,9 +9,9 @@ The specification and the test framework come from the Ethereum execution specif
 | Path | What it holds |
 | --- | --- |
 | `recipes/` | One directory per ETC fork, with its specification as the EELS fork it starts from, the fork it follows and its changes, its lock and its `__init__.py`. See [Fork packages](#fork-packages). |
-| `etc/` | Python modules with the rules Ethereum Classic does not share with Ethereum: rewards, Etchash, the difficulty bomb pause. Recipes add them to the packages. |
+| `etc/` | Python modules with the rules Ethereum Classic does not share with Ethereum: rewards, Etchash, the difficulty bomb pause, the base fee pinned at 0 and the calldata floor of zero of Wasp. Recipes add them to the packages. |
 | `eels_align/` | The alignment library, which builds a fork package from a recipe and an EELS checkout. |
-| `framework/` | The ETC fork and transition definitions for the EELS test framework, and a plugin for the EELS block validator. |
+| `framework/` | The ETC fork and transition definitions for the EELS test framework, a plugin for the EELS block validator, and pytest fixtures (`framework/etc_conftest.py`) that set the base fee of test environments to 0 for the forks with a base fee, whatever base fee a test sets. |
 | `tests/<fork package>/` | Tests written for an ETC fork. They produce fixtures. Some are ported from the static fillers of `ethereum/tests`; the `ported_from` marker of such a test names the filler. Frontier and Homestead, whose packages come from EELS, have theirs in `tests/eth_frontier/` and `tests/eth_homestead/`, each with a README. |
 | `tests/etc_spec/` | Unit tests of ETC rules that fixtures cannot reach, such as rules that apply only at high block numbers, and a check that the documentation of each fork agrees with its definitions. They produce no fixtures and test no client: see [its README](tests/etc_spec/README.md). |
 | `upstream-tests.toml` | EELS tests that are reused for ETC forks, and how they are adapted. Data only, like the recipes: it names tests, forks and EIPs, and holds no code. |
@@ -42,7 +42,7 @@ tools/etc.py fill --fork Homestead tests/eth_homestead tests/etc_upstream --outp
 Fill fixtures for a range of forks, including the transitions between them:
 
 ```
-tools/etc.py fill --from Frontier --until Spiral tests/etc_upstream --output $PWD/fixtures
+tools/etc.py fill --from Frontier --until Wasp tests/etc_upstream --output $PWD/fixtures
 ```
 
 `fill` assembles the scratch checkout in `.eels/` and runs the EELS `fill` command there. Every argument after `fill` is passed to it unchanged, and `--chain-id 61` is added unless a chain identifier is given. Paths are relative to `.eels/`, so the examples write the fixtures into `$PWD/fixtures`, the directory `fixtures/` of this repository. [How the assembly works](CONTRIBUTING.md#how-the-assembly-works) shows where the material of this repository is placed there.
@@ -122,7 +122,7 @@ The ommer tests are therefore written outside `fill`. They are Frontier rules, s
 
 The fixtures have the `blockchain_test` format of `fill`. Each test is written to `blockchain_tests/for_<fork>/eth_frontier/ommers/cases/<test>.json`, where `fill` would write a test of that module, next to the filled tests, and the index of the output directory (`.meta/index.json`), which the release tarball leaves out, is written again to list them. The release tarball and clients take them like the other blockchain fixtures, and `tools/etc.py validate` imports them with the specification.
 
-The tests are those of the `ethereum/tests` suites `bcUncleTest`, `bcUncleHeaderValidity` and `bcUncleSpecialTests`, without the checks of the proof of work of an ommer, as the fixtures are run without proof of work. Their rewards are those of the first era of ECIP-1017, as fixture chains end long before block 5,000,001, where the second era starts; the later eras are tested in `tests/etc_spec/test_rewards.py`.
+The tests are those of the `ethereum/tests` suites `bcUncleTest`, `bcUncleHeaderValidity` and `bcUncleSpecialTests`, without the checks of the proof of work of an ommer, as the fixtures are run without proof of work. Their rewards are those of the first era of ECIP-1017, as fixture chains end long before block 5,000,001, where the second era starts; the later eras are tested in `tests/etc_spec/test_rewards.py`. The headers of Wasp have the base fee of EIP-1559, 0 in every header (ECIP-1131), so its ommers carry one. An ommer is validated under the rules of its own number, so a block of Wasp can include an ommer numbered before the activation block, without a base fee, and such an ommer that breaks a header rule of Spiral is invalid. The generator also writes blocks of Wasp whose body has a list of withdrawals, which Wasp rejects and which `fill` cannot write.
 
 ## Difficulty fixtures
 
@@ -138,7 +138,7 @@ difficulty_tests/for_<fork>/difficulty.json
 
 and each holds `difficulty`, the test name, with an `_info` entry and the network, and under the network every vector by name. A name says its inputs, such as `block1150000-difficulty133119-seconds1-ommers1`, with `-parenttime<t>` added when the parent timestamp is not 1,000,000. The fields are `parentTimestamp`, `parentDifficulty`, `parentUncles` (0x0 or 0x1: whether the parent has ommers), `currentTimestamp`, `currentBlockNumber` and `currentDifficulty`, all hexadecimal.
 
-Every activation block is covered from both sides: the last block of a fork and the first block of the next one are vectors of their files. A fork without an activation block gets no file, and the generator prints its name.
+Every activation block is covered from both sides: the last block of a fork and the first block of the next one are vectors of their files. A fork without an activation block gets no file, and the generator prints its name. Wasp has no activation block, so it gets no file, and Spiral, the last fork with one, keeps the next million blocks.
 
 The specification clamps the difficulty to the minimum after it adds the bomb. A client that clamps first and adds the bomb after gets another result where the clamp binds and the bomb is not zero, which no mainnet block reaches (see "Minimum difficulty" in [Known subtleties](CONTRIBUTING.md#known-subtleties)). The fixtures leave out the inputs where the two orders differ: an input is left out at a block where the bomb adds something when the specification gives the minimum for the same input at block 1, where there is no bomb.
 
@@ -201,8 +201,11 @@ The tarball is reproducible: the same fixtures always give the same bytes, so an
 | [Magneto](recipes/magneto/spec.toml) | `Magneto` | `magneto` | 13,189,133 |
 | [Mystique](recipes/mystique/spec.toml) | `Mystique` | `mystique` | 14,525,000 |
 | [Spiral](recipes/spiral/spec.toml) | `Spiral` | `spiral` | 19,250,000 |
+| [Wasp](recipes/wasp/spec.toml) | `Wasp` | `wasp` | not scheduled |
 
 Frontier and Homestead are the first two forks of Ethereum Classic. Ethereum shares them, so their packages and classes are those of EELS, and they keep the EELS names. At block 1,920,000, during Homestead, Ethereum left this chain with the DAO fork (EIP-779). Ethereum Classic kept the chain and its rules: Homestead runs unchanged up to Gas Reprice. No fixture covers that block: the chain of a test starts at block 0, as clients can refuse a genesis block with another number. Transitions are named after the two forks and the activation block, for example `GasRepriceToDieHardAt5`.
+
+Wasp adopts EIP-1153, EIP-5656, EIP-6780 and EIP-7702 (ECIP-1132), and EIP-1559 with the base fee pinned at 0 in every block and an elasticity multiplier of 1 (ECIP-1131). It does not adopt EIP-3198, EIP-4844 or EIP-7623. It has no activation block: the `FORK_CRITERIA` of its package is `Unscheduled`, as for the EELS forks under development, and its framework class is not deployed, so a fill includes it only when `--until` names it; `tools/etc.py ommers` includes it unless `--until` names an earlier fork. Its tests activate it at block 5, after Spiral, or from the genesis block.
 
 Each built package has a `PROVENANCE.toml` that records, for every file, the EELS fork it comes from and the changes applied to it.
 

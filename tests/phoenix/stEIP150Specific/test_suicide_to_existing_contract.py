@@ -32,6 +32,7 @@ REFERENCE_SPEC_VERSION = "N/A"
     ]  # noqa: E501
 )
 @pytest.mark.valid_from("Phoenix")
+@pytest.mark.valid_until("Spiral")
 @pytest.mark.pre_alloc_mutable
 def test_suicide_to_existing_contract(
     state_test: StateTestFiller, pre: Alloc, fork: Fork
@@ -72,7 +73,7 @@ def test_suicide_to_existing_contract(
         },
         {
             "indexes": {},
-            "network": [">=Magneto"],
+            "network": [">=Magneto<Wasp"],
             "result": {
                 contract_0: Account.NONEXISTENT,
                 contract_1: Account(storage={1: 0x1DD5}),

@@ -32,6 +32,7 @@ REFERENCE_SPEC_VERSION = "N/A"
     ]  # noqa: E501
 )
 @pytest.mark.valid_from("Phoenix")
+@pytest.mark.valid_until("Spiral")
 @pytest.mark.pre_alloc_mutable
 @pytest.mark.parametrize("d", range(2), ids="d{}".format)
 def test_create2collision_selfdestructed2(
@@ -68,7 +69,7 @@ def test_create2collision_selfdestructed2(
     expect_entries_: list[dict] = [
         {
             "indexes": {"data": 0},
-            "network": [">=Phoenix"],
+            "network": [">=Phoenix<Wasp"],
             "result": {
                 contract_0: Account(balance=1),
                 sender: Account(nonce=1),
@@ -77,7 +78,7 @@ def test_create2collision_selfdestructed2(
         },
         {
             "indexes": {"data": 1},
-            "network": [">=Phoenix"],
+            "network": [">=Phoenix<Wasp"],
             "result": {
                 contract_0: Account(balance=1),
                 sender: Account(nonce=1),

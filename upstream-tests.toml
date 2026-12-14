@@ -97,14 +97,15 @@
 
 [[suite]]
 source = "tests/frontier"
-markers = { SpuriousDragon = "Atlantis", Byzantium = "Atlantis", Berlin = "Magneto" }
+# London marks the EIP-1559 transaction type and a variant of the call gas
+# test that only adds block access lists, and Prague tests of set-code
+# transactions: Wasp has them.
+markers = { SpuriousDragon = "Atlantis", Byzantium = "Atlantis", Berlin = "Magneto", London = "Wasp", Prague = "Wasp" }
 # London stands for EIP-3541 in test_create_one_byte, which has no class in
 # the framework and activated together with EIP-3529 on both chains.
 gates = { TangerineWhistle = 150, SpuriousDragon = 161, Byzantium = 214, Berlin = 2929, London = 3529 }
-# London marks the EIP-1559 transaction type and a variant of the call gas
-# test that only adds block access lists; ETC has neither. Prague and Osaka
-# mark tests of set-code transactions and of CLZ.
-not_for_etc = ["London", "Prague", "Osaka"]
+# Osaka marks tests of CLZ.
+not_for_etc = ["Osaka"]
 
 [[suite.move_start]]
 file = "opcodes/test_all_opcodes.py"
@@ -172,8 +173,9 @@ file = "touch/test_touch.py"
 test = "test_zero_gas_price_and_touching"
 valid_before = "EIP1559"
 reason = """
-Upstream ends the test before EIP-1559, which no ETC fork has: ETC
-transactions can still have a zero gas price.
+Upstream ends the test before EIP-1559, as a gas price of 0 is below the
+base fee from then on. ETC transactions can still have a gas price of 0:
+the forks before Wasp have no base fee, and that of Wasp is 0 (ECIP-1131).
 """
 
 [[suite.drop_bound]]
@@ -181,8 +183,9 @@ file = "touch/test_touch.py"
 test = "test_zero_gas_price_nonexistent_sender"
 valid_before = "EIP1559"
 reason = """
-Upstream ends the test before EIP-1559, which no ETC fork has: ETC
-transactions can still have a zero gas price.
+Upstream ends the test before EIP-1559, as a gas price of 0 is below the
+base fee from then on. ETC transactions can still have a gas price of 0:
+the forks before Wasp have no base fee, and that of Wasp is 0 (ECIP-1131).
 """
 
 [[suite.variable_gate]]
@@ -194,16 +197,26 @@ file = "scenarios/common.py"
 in = "ProgramResult.translate_result"
 variable = "from_fork"
 eips = { Byzantium = 211, Constantinople = 1052, Istanbul = 1344, London = 3198, Shanghai = 3855, Cancun = 1153 }
+# The programs of BLOBHASH and BLOBBASEFEE also apply from Cancun, but their
+# instructions come from EIP-4844 and EIP-7516, which no ETC fork has, while
+# Wasp has EIP-1153.
+sites = [
+    { file = "scenarios/programs/context_calls.py", in = "ProgramBlobhash.result", eip = 4844 },
+    { file = "scenarios/programs/context_calls.py", in = "ProgramBlobBaseFee.result", eip = 7516 },
+]
 
 [[suite]]
 source = "tests/homestead"
 markers = { Byzantium = "Atlantis" }
-not_for_etc = ["Cancun"]
+# `fork >= Cancun` in the coverage test chooses a fee market transaction.
+gates = { Cancun = 1559 }
 
 [[suite]]
 source = "tests/tangerine_whistle"
 markers = { TangerineWhistle = "GasReprice", Berlin = "Magneto" }
 gates = { SpuriousDragon = 161, Berlin = 2929, Cancun = 6780 }
+# Cancun marks a test of SELFDESTRUCT to the system contracts, which no ETC
+# fork has (EIP-4788 and later).
 not_for_etc = ["Cancun"]
 
 [[suite]]
@@ -212,9 +225,19 @@ markers = { SpuriousDragon = "DieHard" }
 
 [[suite]]
 source = "tests/spurious_dragon/eip161_state_trie_clearing"
-markers = { SpuriousDragon = "Atlantis", ConstantinopleFix = "Agharta" }
-# London marks a test of the EIP-1559 fee credit to the coinbase.
-not_for_etc = ["London"]
+# London marks tests of the EIP-1559 fee credit to the coinbase.
+markers = { SpuriousDragon = "Atlantis", ConstantinopleFix = "Agharta", London = "Wasp" }
+
+[[suite.unskip]]
+file = "test_deleted_account_storage.py"
+test = "test_zero_tip_deletes_coinbase_storage"
+mark = "STORAGE_ONLY_ACCOUNT_SKIP"
+reason = """
+Upstream skips the test until EIP-8253, which no ETC fork has, because its
+coinbase has storage, no code and a zero nonce. The rule is defined for
+Ethereum Classic: deleting an empty account under EIP-161 also deletes its
+storage.
+"""
 
 [[suite]]
 source = "tests/byzantium"
@@ -224,12 +247,6 @@ markers = { Byzantium = "Atlantis", Constantinople = "Agharta" }
 source = "tests/constantinople"
 markers = { Constantinople = "Agharta", ConstantinopleFix = "Agharta", Istanbul = "Phoenix" }
 gates = { Cancun = 6780 }
-
-[[suite.drop_bound]]
-file = "eip1014_create2/test_recreate.py"
-test = "test_recreate"
-valid_before = "EIP6780"
-reason = "Upstream ends the test before EIP-6780, which no ETC fork has."
 
 [[suite]]
 source = "tests/istanbul"
@@ -271,18 +288,16 @@ source = "tests/london/eip1559_fee_market_change"
 markers = { SpuriousDragon = "DieHard" }
 
 [[suite]]
-# SELFDESTRUCT before EIP-6780. For the Ethereum Classic forks that do not
-# have EIP-6780, these tests check the original SELFDESTRUCT behaviour: the
-# account is deleted, which is the rule those forks have. They are the
-# tests that upstream runs from Paris or Shanghai, with the expectations
+# SELFDESTRUCT before and under EIP-6780. For the Ethereum Classic forks
+# that do not have EIP-6780, the tests that upstream runs from Paris or
+# Shanghai check the original SELFDESTRUCT behaviour: the account is
+# deleted, which is the rule those forks have. They use the expectations
 # written for the forks before Cancun. Paris added nothing these tests
 # depend on; Shanghai stands for PUSH0 (EIP-3855), which Spiral adopted.
+# Cancun marks the tests of EIP-6780, which Wasp adopted.
 source = "tests/cancun/eip6780_selfdestruct"
-markers = { Paris = "Mystique", Shanghai = "Spiral" }
+markers = { Paris = "Mystique", Shanghai = "Spiral", Cancun = "Wasp" }
 gates = { Cancun = 6780 }
-# Cancun marks the tests of SELFDESTRUCT under EIP-6780, which no ETC fork
-# has.
-not_for_etc = ["Cancun"]
 
 [[suite.variable_gate]]
 # The `eip_enabled` fixture compares with Cancun through a module constant.
@@ -290,6 +305,75 @@ file = "test_selfdestruct.py"
 in = "eip_enabled"
 variable = "SELFDESTRUCT_DISABLE_FORK"
 eips = { Cancun = 6780 }
+
+[[suite]]
+source = "tests/london/validation"
+markers = { London = "Wasp" }
+
+[[suite]]
+source = "tests/cancun/eip1153_tstore"
+markers = { Cancun = "Wasp" }
+
+[[suite]]
+source = "tests/cancun/eip5656_mcopy"
+markers = { Cancun = "Wasp" }
+
+[[suite]]
+source = "tests/cancun/create"
+markers = { Cancun = "Wasp" }
+
+[[suite]]
+source = "tests/prague/eip7702_set_code_tx"
+markers = { Prague = "Wasp" }
+
+[[suite.drop_bound]]
+file = "test_gas.py"
+test = "test_tx_gas_limit_after_existing_authority_refund"
+valid_before = "EIP7778"
+reason = """
+Upstream ends the test before EIP-7778, which no ETC fork has: the block
+still counts the gas of a transaction after its refund.
+"""
+
+[[suite.drop_bound]]
+file = "test_set_code_txs.py"
+test = "test_set_code_to_precompile_not_enough_gas_for_precompile_execution"
+valid_before = "EIP8037"
+reason = "Upstream ends the test before EIP-8037, which no ETC fork has."
+
+[[suite.skip]]
+file = "test_set_code_txs.py"
+test = "test_set_code_to_system_contract"
+reason = "No ETC fork has system contracts (EIP-4788 and later)."
+
+[[suite.skip]]
+file = "test_set_code_txs.py"
+test = "test_set_code_transaction_fee_validations"
+case = "insufficient_max_fee_per_gas"
+reason = """
+The case takes the base fee to be 7, above its fee cap of 6. The base fee
+of Wasp is 0 (ECIP-1131), so no fee cap is below it.
+"""
+
+[[suite.skip]]
+file = "test_set_code_txs.py"
+test = "test_ext_code_on_self_delegating_set_code"
+case = "self_sponsored_tx"
+reason = """
+The case expects the sender to pay its fee cap of 7 for each unit of gas,
+a base fee of 7. With the base fee of Wasp, 0 (ECIP-1131), and no
+priority fee, it pays nothing.
+"""
+
+[[suite.skip]]
+file = "test_set_code_txs.py"
+test = "test_ext_code_on_chain_delegating_set_code"
+case = "self_sponsored"
+reason = """
+The case expects the sender to pay its fee cap of 7 for each unit of gas,
+a base fee of 7. With the base fee of Wasp, 0 (ECIP-1131), and no
+priority fee, it pays nothing.
+"""
 
 [[suite]]
 source = "tests/paris/security"

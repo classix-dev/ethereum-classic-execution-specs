@@ -13,6 +13,8 @@ FRAMEWORK_DIR = "packages/testing/src/execution_testing/forks/forks"
 UPSTREAM_TESTS_DIR = "tests/etc_upstream"
 JSON_LOADER_PLUGIN = "etc_json_loader"
 """Plugin that runs ETC fixtures with the EELS block validator."""
+CONFTEST = "etc_conftest"
+"""Pytest fixtures that every test of the checkout gets."""
 
 # Framework file in this repository -> upstream module that imports it.
 FRAMEWORK_HOOKS = {

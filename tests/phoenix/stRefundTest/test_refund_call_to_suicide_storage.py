@@ -33,6 +33,7 @@ REFERENCE_SPEC_VERSION = "N/A"
     ]  # noqa: E501
 )
 @pytest.mark.valid_from("Phoenix")
+@pytest.mark.valid_until("Spiral")
 @pytest.mark.pre_alloc_mutable
 @pytest.mark.parametrize("d", range(2), ids="d{}".format)
 def test_refund_call_to_suicide_storage(
@@ -80,7 +81,7 @@ def test_refund_call_to_suicide_storage(
     expect_entries_: list[dict] = [
         {
             "indexes": {"data": 0},
-            "network": [">=Phoenix"],
+            "network": [">=Phoenix<Wasp"],
             "result": {
                 contract_0: Account(
                     storage={0: 0, 1: 1}, balance=0xDE0B6B3A764000A
@@ -91,7 +92,7 @@ def test_refund_call_to_suicide_storage(
         },
         {
             "indexes": {"data": 1},
-            "network": [">=Phoenix"],
+            "network": [">=Phoenix<Wasp"],
             "result": {
                 contract_0: Account(
                     storage={0: 1, 1: 1}, balance=0x1BC16D674EC8000A

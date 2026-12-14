@@ -16,6 +16,11 @@ from execution_testing import (
     StateTestFiller,
     Transaction,
 )
+from execution_testing.forks import Fork
+
+from tests.ported_static.post_state_resolution import (
+    resolve_expect_post,
+)
 
 REFERENCE_SPEC_GIT_PATH = "N/A"
 REFERENCE_SPEC_VERSION = "N/A"
@@ -25,8 +30,11 @@ REFERENCE_SPEC_VERSION = "N/A"
     ["src/GeneralStateTestsFiller/stWalletTest/walletKillFiller.json"]
 )
 @pytest.mark.valid_from("Phoenix")
+@pytest.mark.valid_until("Spiral")
 @pytest.mark.pre_alloc_mutable
-def test_wallet_kill(state_test: StateTestFiller, pre: Alloc) -> None:
+def test_wallet_kill(
+    state_test: StateTestFiller, pre: Alloc, fork: Fork
+) -> None:
     """Test walletKill."""
     contract_0 = Address(0xEC0E71AD0A90FFE1909D27DAC207F7680ABBA42D)
     sender = EOA(
@@ -56,6 +64,18 @@ def test_wallet_kill(state_test: StateTestFiller, pre: Alloc) -> None:
         },
     )
 
+    expect_entries_: list[dict] = [
+        {
+            "indexes": {},
+            "network": [">=Phoenix<Wasp"],
+            "result": {
+                sender: Account(storage={}, nonce=2),
+                contract_0: Account.NONEXISTENT,
+            },
+        },
+    ]
+    post, error = resolve_expect_post(expect_entries_, 0, 0, 0, fork)
+
     tx = Transaction(
         sender=sender,
         to=contract_0,
@@ -66,10 +86,7 @@ def test_wallet_kill(state_test: StateTestFiller, pre: Alloc) -> None:
         ),
         gas_limit=0x989680,
         value=1,
+        error=error,
     )
-    post = {
-        sender: Account(storage={}, nonce=2),
-        contract_0: Account.NONEXISTENT,
-    }
 
     state_test(env=env, pre=pre, post=post, tx=tx)

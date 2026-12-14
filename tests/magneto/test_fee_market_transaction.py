@@ -2,8 +2,8 @@
 Fee market transactions (EIP-1559, type 2) on Ethereum Classic.
 
 Magneto adopts typed transactions (EIP-2718) and access list transactions
-(type 1), but no Ethereum Classic fork adopts EIP-1559, so a type 2
-transaction is invalid.
+(type 1), but not EIP-1559: a type 2 transaction is invalid until Wasp
+adopts it (see `tests/wasp`).
 """
 
 import pytest
@@ -19,6 +19,7 @@ from execution_testing import (
 
 @pytest.mark.exception_test
 @pytest.mark.valid_from("Magneto")
+@pytest.mark.valid_until("Spiral")
 def test_fee_market_transaction_invalid(
     blockchain_test: BlockchainTestFiller, pre: Alloc
 ) -> None:

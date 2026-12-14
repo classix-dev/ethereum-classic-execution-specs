@@ -12,7 +12,9 @@ tests keep them in step:
   "Changes" of the docstring;
 - every EIP of the "Changes" that has a class in the framework is enabled
   by that fork, not by an earlier or a later one;
-- the block in the docstring of the class is the block of `FORK_CRITERIA`.
+- the block in the docstring of the class is the block of `FORK_CRITERIA`,
+  and a fork whose `FORK_CRITERIA` is `Unscheduled` is described as not
+  scheduled, with no block.
 
 The framework has no class for some EIPs (such as EIP-100 or EIP-3651),
 so the docstring may list more EIPs than the class enables.
@@ -26,6 +28,8 @@ import pytest
 from execution_testing.forks.base_fork import BaseFork
 from execution_testing.forks.forks import eips, etc_forks
 from execution_testing.forks.forks.forks import Homestead
+
+from ethereum.fork_criteria import Unscheduled
 
 FRAMEWORK_EIPS: Set[int] = {
     int(name[3:]) for name in dir(eips) if re.fullmatch(r"EIP\d+", name)
@@ -81,7 +85,14 @@ def test_block_matches_fork_criteria(
     """The block named by the fork class is that of `FORK_CRITERIA`."""
     del previous
     match = re.search(r"block ([\d,]+)", fork.__doc__ or "")
-    assert match, f"{fork.__name__} does not name its block"
     criteria = import_module(f"ethereum.forks.{package_of(fork)}")
+    if isinstance(criteria.FORK_CRITERIA, Unscheduled):
+        assert match is None, f"{fork.__name__} names a block"
+        assert "not scheduled" in (fork.__doc__ or ""), (
+            f"{fork.__name__} does not say that it is not scheduled"
+        )
+        assert not fork.is_deployed(), f"{fork.__name__} is deployed"
+        return
+    assert match, f"{fork.__name__} does not name its block"
     block = int(match.group(1).replace(",", ""))
     assert int(criteria.FORK_CRITERIA.block_number) == block

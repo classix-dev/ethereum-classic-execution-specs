@@ -6,19 +6,28 @@ check. Headers are built at block 1, where the Ethash and Etchash caches
 are the same (epoch 0 of both, with the same seed), and sealed with the
 Ethash implementation of EELS.
 
+The hash that the proof of work seals is also checked against fixed
+values, computed from an explicit list of fields, for both shapes of the
+header of Wasp: 16 fields with the base fee, and the 15 fields of the
+header of an ommer numbered before the activation block. Sealing and
+checking a header share that hash, so the tests above pass whatever fields
+it covers.
+
 `test_etchash.py` checks a mainnet Etchash header.
 """
 
-from dataclasses import replace
+from dataclasses import fields, replace
 from functools import lru_cache
 from importlib import import_module
-from typing import Any, Tuple
+from typing import Any, Dict, Tuple
 
 import pytest
+from ethereum_rlp import rlp
 from ethereum_types.bytes import Bytes, Bytes8, Bytes32, Bytes256
 from ethereum_types.numeric import U32, U256, Uint
 
 from ethereum import ethash
+from ethereum.crypto.hash import keccak256
 from ethereum.exceptions import InvalidBlock
 from ethereum.state import Address
 
@@ -31,7 +40,7 @@ ETHASH_FORKS = [
     "agharta",
     "phoenix",
 ]
-ETCHASH_FORKS = ["thanos", "magneto", "mystique", "spiral"]
+ETCHASH_FORKS = ["thanos", "magneto", "mystique", "spiral", "wasp"]
 
 EMPTY_TRIE = Bytes32(
     bytes.fromhex(
@@ -45,6 +54,16 @@ NONCE = Bytes8.fromhex("0102030405060708")
 def epoch_zero_cache() -> Tuple[Tuple[U32, ...], ...]:
     """Return the Ethash cache of epoch 0."""
     return ethash.generate_cache(Uint(1))
+
+
+def base_fee(header: Any) -> Dict[str, Uint]:
+    """
+    Return the base fee field of a header, zero, for the forks whose headers
+    have one (EIP-1559).
+    """
+    if "base_fee_per_gas" in {field.name for field in fields(header)}:
+        return {"base_fee_per_gas": Uint(0)}
+    return {}
 
 
 def sealed_header(package: str, difficulty: int) -> Any:
@@ -70,6 +89,7 @@ def sealed_header(package: str, difficulty: int) -> Any:
         extra_data=Bytes(b"etc"),
         mix_digest=Bytes32(b"\x00" * 32),
         nonce=NONCE,
+        **base_fee(blocks.Header),
     )
     mix_digest, _ = ethash.hashimoto_light(
         fork.generate_header_hash_for_pow(header),
@@ -153,3 +173,67 @@ def test_etchash_cache_of_epoch_zero(package: str) -> None:
     """The Etchash cache of epoch 0 is the Ethash cache of epoch 0."""
     etchash = import_module(f"ethereum.forks.{package}.etchash")
     assert etchash.generate_cache(Uint(1)) == epoch_zero_cache()
+
+
+SEALED_FIELDS = (
+    Bytes32(b"\x11" * 32),
+    Bytes32(b"\x22" * 32),
+    Address(b"\x33" * 20),
+    EMPTY_TRIE,
+    EMPTY_TRIE,
+    EMPTY_TRIE,
+    Bytes256(b"\x00" * 256),
+    Uint(1),
+    Uint(1),
+    Uint(8_000_000),
+    Uint(0),
+    U256(1_000_000),
+    Bytes(b"etc"),
+)
+"""
+The fields of `sealed_header(package, 1)` that the proof of work hashes,
+in the order of the header, without the base fee: parent hash, ommers
+hash, coinbase, state root, transactions root, receipt root, bloom,
+difficulty, number, gas limit, gas used, timestamp and extra data.
+"""
+
+SEAL_HASHES = {
+    15: "00dbe3bfc410d27ce7a759cb7944ca7583006960e58475f5a43f8056a6e4e7d3",
+    16: "92fe504607306ca5faa0e451b7e66dee4fa67819eb1d9f3b0f50c7949f73a0ab",
+}
+"""
+The Keccak-256 hash of the RLP list of `SEALED_FIELDS`, followed by a base
+fee of 0 in the header of 16 fields.
+"""
+
+
+@pytest.mark.parametrize(
+    "package,header_type,size",
+    [
+        ("spiral", "blocks.Header", 15),
+        ("wasp", "ecip1131.PreForkHeader", 15),
+        ("wasp", "blocks.Header", 16),
+    ],
+)
+def test_seal_hash(package: str, header_type: str, size: int) -> None:
+    """
+    The proof of work of a header seals the hash of the RLP list of its
+    fields without the mix digest and the nonce: with the base fee for a
+    header of Wasp, without it for an ommer of Wasp numbered before the
+    activation block, as for a header of Spiral (ECIP-1131).
+    """
+    fork = import_module(f"ethereum.forks.{package}.fork")
+    module, name = header_type.split(".")
+    header_class = getattr(
+        import_module(f"ethereum.forks.{package}.{module}"), name
+    )
+    pow_fields = SEALED_FIELDS + (Uint(0),) * (size - 15)
+    assert keccak256(rlp.encode(pow_fields)).hex() == SEAL_HASHES[size]
+    header = header_class(
+        *SEALED_FIELDS,
+        Bytes32(b"\x00" * 32),
+        NONCE,
+        *pow_fields[len(SEALED_FIELDS) :],
+    )
+    assert len(fields(header)) == size
+    assert fork.generate_header_hash_for_pow(header).hex() == SEAL_HASHES[size]

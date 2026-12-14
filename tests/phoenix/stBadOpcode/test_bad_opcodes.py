@@ -179,6 +179,13 @@ def test_bad_opcodes(
             },
         },
         {
+            "indexes": {"data": [31, 32, 33], "gas": 0, "value": 0},
+            "network": [">=Phoenix<Wasp"],
+            "result": {
+                contract_0: Account.NONEXISTENT,
+            },
+        },
+        {
             "indexes": {
                 "data": [
                     0,
@@ -209,9 +216,6 @@ def test_bad_opcodes(
                     28,
                     29,
                     30,
-                    31,
-                    32,
-                    33,
                     35,
                     36,
                     37,

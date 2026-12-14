@@ -23,8 +23,11 @@ only until the Merge are kept, and the post-Merge expectations are dropped.
 
 from typing import Any, Dict
 
+from ethereum_types.numeric import Uint
 from execution_testing.base_types import Address, Bytes, Hash
 from execution_testing.exceptions import BlockException
+from execution_testing.forks import Fork
+from execution_testing.specs.blockchain import Header
 from tools.ommers.chain import (
     OMMER_MINER,
     Chain,
@@ -39,11 +42,22 @@ ommer_test = registry.ommer_test
 TRANSITIONS = (
     "Homestead",
     "Atlantis",
+    "Wasp",
 )
 """
 Forks whose activation changes a rule that ommer headers follow: the
 difficulty formula, changed by Homestead (EIP-2) and by Atlantis, whose
-EIP-100 makes it depend on whether the parent includes ommers.
+EIP-100 makes it depend on whether the parent includes ommers, and the
+header, to which Wasp adds the base fee of EIP-1559, 0 in every header
+(ECIP-1131).
+"""
+
+WASP = ("Wasp",)
+"""
+The fork whose activation changes the shape of the header: an ommer is
+validated under the rules of its own number, so a block of Wasp can
+include an ommer numbered before the activation block, without a base fee
+(ECIP-1131).
 """
 
 BLOCK_REWARD = 5 * 10**18
@@ -425,6 +439,38 @@ def ommer_extra_data_too_long(chain: Chain) -> None:
     )
 
 
+def has_base_fee(fork: Fork) -> bool:
+    """Whether the headers of a fork have the base fee of EIP-1559."""
+    return fork.header_base_fee_required()
+
+
+@ommer_test(only_if=has_base_fee, base_fee=[1, 7])
+def ommer_base_fee(chain: Chain, base_fee: int) -> None:
+    """
+    The base fee of an ommer numbered from the activation block of Wasp on
+    must be 0, like that of any block (ECIP-1131). Here it is 1 or 7.
+    """
+    chain.mine(2)
+    chain.block(
+        chain.ommer(1, base_fee_per_gas=base_fee),
+        exception=BlockException.INVALID_BASEFEE_PER_GAS,
+    )
+
+
+@ommer_test(only_if=has_base_fee)
+def ommer_without_base_fee(chain: Chain) -> None:
+    """
+    An ommer numbered from the activation block of Wasp on must have the
+    base fee field (ECIP-1131): one with the 15 fields of the forks before
+    is invalid.
+    """
+    chain.mine(2)
+    chain.block(
+        chain.ommer(1, base_fee_per_gas=Header.REMOVE_FIELD),
+        exception=BlockException.INCORRECT_BLOCK_FORMAT,
+    )
+
+
 # Invalid blocks: the ommers hash
 
 
@@ -453,14 +499,164 @@ def ommers_hash_mismatch(chain: Chain, body: str) -> None:
 # Transitions
 
 
+@ommer_test(at_transition_to=WASP, depth=[1, 2])
+def ommer_before_activation(chain: Chain, depth: int) -> None:
+    """
+    An ommer is validated under the rules of its own number (ECIP-1131):
+    a block of Wasp, the activation block (block 5) or the next one, can
+    include an ommer numbered 4, before the activation block, which has the
+    15 fields of Spiral and no base fee. The ommer is paid as any other.
+    """
+    chain.mine(3 + depth)
+    chain.block(chain.ommer(3), coinbase=INCLUDER)
+    chain.expect(INCLUDER, BLOCK_REWARD + INCLUSION_REWARD)
+    chain.expect(OMMER_MINER, ommer_reward(depth))
+
+
+@ommer_test(at_transition_to=WASP)
+def ommer_before_activation_with_base_fee(chain: Chain) -> None:
+    """
+    An ommer numbered before the activation block of Wasp must not carry a
+    base fee (ECIP-1131), also in a block of Wasp: the activation block
+    (block 5) with an ommer numbered 4 whose header has a base fee of 0 is
+    invalid.
+    """
+    chain.mine(4)
+    chain.block(
+        chain.ommer(3, base_fee_per_gas=0),
+        exception=BlockException.INCORRECT_BLOCK_FORMAT,
+    )
+
+
+@ommer_test(
+    at_transition_to=WASP,
+    field=[
+        "difficulty",
+        "timestamp",
+        "gas_used",
+        "gas_limit",
+        "extra_data",
+        "parent_hash",
+    ],
+)
+def ommer_before_activation_invalid(chain: Chain, field: str) -> None:
+    """
+    An ommer numbered before the activation block of Wasp is validated under
+    the header rules of Spiral (ECIP-1131), also in a block of Wasp: the
+    activation block (block 5) with an ommer numbered 4, of 15 fields, that
+    breaks one of them is invalid. The ommer has a difficulty one above the
+    one that follows from its parent, the timestamp of its parent (with the
+    difficulty of that timestamp), a gas used above its gas limit, a gas
+    limit 1/1024 above that of its parent, 33 bytes of extra data, or the
+    hash of block 2, a canonical block that may be the parent of an ommer of
+    block 5, as its parent hash. The hash of the ommers of the block is that
+    of the changed ommer, so the block breaks only that rule.
+    """
+    chain.mine(4)
+    if field == "timestamp":
+        ommer = chain.ommer(3, seconds=0)
+    else:
+        ommer = chain.ommer(3)
+    parent = chain.header(3)
+    if field == "difficulty":
+        ommer = changed(ommer, difficulty=int(ommer.difficulty) + 1)
+        exception = BlockException.INVALID_DIFFICULTY
+    elif field == "timestamp":
+        exception = BlockException.INVALID_BLOCK_TIMESTAMP_OLDER_THAN_PARENT
+    elif field == "gas_used":
+        ommer = changed(ommer, gas_used=int(ommer.gas_limit) + 1)
+        exception = BlockException.INVALID_GAS_USED_ABOVE_LIMIT
+    elif field == "gas_limit":
+        gas_limit = int(parent.gas_limit) + int(parent.gas_limit) // 1024
+        ommer = changed(ommer, gas_limit=gas_limit)
+        exception = BlockException.INVALID_GASLIMIT
+    elif field == "extra_data":
+        ommer = changed(ommer, extra_data=b"\x01" * 33)
+        exception = BlockException.EXTRA_DATA_TOO_BIG
+    else:
+        ommer = changed(ommer, parent_hash=chain.header(2).block_hash)
+        exception = BlockException.UNCLE_PARENT_INCORRECT
+    chain.block(ommer, exception=exception)
+
+
+@ommer_test(at_transition_to=WASP)
+def ommer_at_activation_with_nonzero_base_fee(chain: Chain) -> None:
+    """
+    An ommer numbered as the activation block of Wasp must have a base fee
+    of 0 (ECIP-1131): block 6 with an ommer numbered 5 whose base fee is 1
+    is invalid.
+    """
+    chain.mine(5)
+    chain.block(
+        chain.ommer(4, base_fee_per_gas=1),
+        exception=BlockException.INVALID_BASEFEE_PER_GAS,
+    )
+
+
+@ommer_test(at_transition_to=WASP)
+def ommer_at_activation_without_base_fee(chain: Chain) -> None:
+    """
+    An ommer numbered as the activation block of Wasp must have the base
+    fee field (ECIP-1131): block 6 with an ommer numbered 5 that has the 15
+    fields of Spiral is invalid.
+    """
+    chain.mine(5)
+    chain.block(
+        chain.ommer(4, base_fee_per_gas=Header.REMOVE_FIELD),
+        exception=BlockException.INCORRECT_BLOCK_FORMAT,
+    )
+
+
+@ommer_test(at_transition_to=WASP)
+def ommers_of_both_shapes(chain: Chain) -> None:
+    """
+    A block of Wasp can include an ommer of each shape (ECIP-1131): block 6
+    includes an ommer numbered 4, before the activation block, with the 15
+    fields of Spiral, and one numbered 5, the activation block, with the
+    base fee of 0. Both are paid.
+    """
+    chain.mine(5)
+    chain.block(
+        chain.ommer(3),
+        chain.ommer(4, coinbase=SECOND_OMMER_MINER),
+        coinbase=INCLUDER,
+    )
+    chain.expect(INCLUDER, BLOCK_REWARD + 2 * INCLUSION_REWARD)
+    chain.expect(OMMER_MINER, ommer_reward(2))
+    chain.expect(SECOND_OMMER_MINER, ommer_reward(1))
+
+
+# Invalid blocks: the body
+
+
+@ommer_test(only_if=has_base_fee, withdrawals=["empty", "one"])
+def withdrawals_in_body(chain: Chain, withdrawals: str) -> None:
+    """
+    A block of Wasp is its header, its transactions and its ommers: one
+    whose body also has a list of withdrawals (EIP-4895), empty or not, is
+    invalid (ECIP-1131). `fill` does not write a body with withdrawals for
+    a fork without them, so the test is written here.
+    """
+    chain.mine()
+    listed = (
+        []
+        if withdrawals == "empty"
+        else [(Uint(0), Uint(0), Address(0x100), Uint(1))]
+    )
+    chain.block(
+        withdrawals=listed,
+        exception=BlockException.INCORRECT_BLOCK_FORMAT,
+    )
+
+
 @ommer_test(at_transition_to=TRANSITIONS)
 def ommers_across_activation(chain: Chain) -> None:
     """
     The ommer rules hold on both sides of the activation of a fork at block
     5: block 4 includes an ommer of the first fork, and block 6 an ommer of
     the second fork, whose parent (block 4) includes an ommer. Each ommer
-    and the block after each of them follow the difficulty rule of their
-    own fork.
+    and the block after each of them follow the header rules of their own
+    fork: its difficulty formula and, from Wasp on, its base fee.
     """
     chain.mine(3)
     chain.block(chain.ommer(2))

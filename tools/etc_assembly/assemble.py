@@ -13,6 +13,7 @@ from pathlib import Path
 from .adapter.source import top_level_names
 from .checkout import check_pristine, fetch, undo
 from .layout import (
+    CONFTEST,
     DEFAULT,
     FORKS_DIR,
     FRAMEWORK_DIR,
@@ -65,6 +66,14 @@ def assemble(
                 layout,
                 layout.root / "framework" / f"{JSON_LOADER_PLUGIN}.py",
                 f"tests/{JSON_LOADER_PLUGIN}.py",
+                copy,
+                placed,
+            )
+        with step(problems):
+            put(
+                layout,
+                layout.root / "framework" / f"{CONFTEST}.py",
+                "tests/conftest.py",
                 copy,
                 placed,
             )

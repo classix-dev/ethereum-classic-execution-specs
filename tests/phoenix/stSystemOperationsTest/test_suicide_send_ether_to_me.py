@@ -32,6 +32,7 @@ REFERENCE_SPEC_VERSION = "N/A"
     ]  # noqa: E501
 )
 @pytest.mark.valid_from("Phoenix")
+@pytest.mark.valid_until("Spiral")
 @pytest.mark.pre_alloc_mutable
 def test_suicide_send_ether_to_me(
     state_test: StateTestFiller, pre: Alloc, fork: Fork
@@ -64,7 +65,7 @@ def test_suicide_send_ether_to_me(
         },
         {
             "indexes": {},
-            "network": [">=Mystique"],
+            "network": [">=Mystique<Wasp"],
             "result": {
                 contract_0: Account.NONEXISTENT,
                 sender: Account(balance=0xDE0B6B3A75E81AC, nonce=1),
